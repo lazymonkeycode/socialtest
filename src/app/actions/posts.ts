@@ -1,21 +1,26 @@
 'use server'
-import Post from "@/lib/database/schemas/post"
 import { CreatePostFormSchema,FormState } from "@/lib/validations/posts"
 import pb from "@/database/pockebase"
 import { connectDB } from '@/lib/database/mongo'
 
-
+import PostService from "../service/Post"
 await connectDB()
 
 
 
-export async function getPosts(filter,page,limit,order) {
+export async function getPosts(
+  filter:{title:string,date:Date,}
+  ,page:number
+  ,limit:number
+  ,order:string
+) {
     
     try {
         
-        const posts = await Post.find()
+       
+      const postService = new PostService({})
 
-        return posts
+      postService.getByFilter(null)
 
     } catch (error) {
         console.log(error)
@@ -27,52 +32,44 @@ export async function getPosts(filter,page,limit,order) {
     
 }
 
-type  statePost = {
-    title:String,
-    body:String
-}
-
-export async function createPost(state,formData) {
+export async function createPost(state:FormState,formData:FormData) {
  
 
-  console.log(formData.get("title"),formData.get("body"))
+  //console.log(formData.get("title"),formData.get("body"))
+  
   try {
       // 1️⃣ Validar campos
 
-     
       const validatedFields = CreatePostFormSchema.safeParse({
         title: formData.get('title'),
-        body: formData.get('body'),
+        content: formData.get('body'),
+        author: formData.get('author')
       })
   
+      console.log("asdiasdkajsdlasd123")
       if (!validatedFields.success) {
         return {
           errors: validatedFields.error.flatten().fieldErrors,
         }
       }
   
-      const { title,body } = validatedFields.data
+      console.log("asdlakjsdkajsdalsdalskasd")
+
+      const { title,content,author } = validatedFields.data
   
-       console.log(formData,"server formdata")
-     
-
-
-       const  post = new Post({
+      
+      const postService = new PostService({
         title,
-        content:body
-       })
+        content,
+        author
+      })
 
-       await post.save()
-     // await post.save() 
+      const post = postService.create()
 
-
-
-     console.log(post)
-
-      return {
-        data:{},
-        message:"post has been created successfully"
-      }
+    /*  return {
+        data:post,
+        message:"your Post has been created successfully"
+      } */
       // 4️⃣ Redirigir al dashboard
      
     } catch (error) {

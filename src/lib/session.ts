@@ -1,13 +1,18 @@
 "use server"
 
 import 'server-only'
-import { SignJWT, jwtVerify } from 'jose'
+import { JWTPayload, SignJWT, jwtVerify } from 'jose'
 //import { SessionPayload } from '@/app/lib/definitions'
 import pb from '@/database/pockebase'
 
 import { cookies } from 'next/headers'
- 
-export type SessionPayload = {_id:string; id: string; email: string; username: string, expiresAt: Date, role:string, verified?:boolean }
+import { User } from '@/app/types/users'
+export interface SessionPayload extends JWTPayload  {
+
+
+  expiredAt?:Date;
+
+ }
 
 const secretKey = process.env.SESSION_SECRET
 console.log(secretKey,"SESSION KEY")
@@ -22,6 +27,8 @@ export async function deleteSession() {
 }
 
 export async function createSession(payload: SessionPayload) {
+
+  
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
   const session = await encrypt(payload)
   const cookieStore = await cookies()
@@ -67,7 +74,7 @@ export async function encrypt(payload: SessionPayload) {
  
 export async function decrypt(session: string | undefined = '') {
   try {
-    console.log(session,"asdlaksdaasesuasdkjasdas!!!!!");
+   
 
     const { payload } = await jwtVerify(session, encodedKey, {
       algorithms: ['HS256'],

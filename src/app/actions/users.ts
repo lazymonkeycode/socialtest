@@ -2,18 +2,28 @@
 import pb from "../../database/pockebase";
 import { cookies } from "next/headers";
 import { decrypt } from "../../lib/session";
+import { JWTPayload } from "jose";
 
+export interface PayloadUser extends JWTPayload {
+    _id: string;
+    username: string;
+    email: string;
+    password?:string;
+    // otros campos relevantes del usuario
+}
 
 export async function getUser() {
  
   const cookie = await cookies()
   const session = cookie.get('session')?.value
     
+  if(!session) return null
 
  // console.log(session,"sessionnnnnnnnnnnnnnnnnnnnnnnnnnnnn")
     const payload = await decrypt(session)
 
-    if(!payload?.id) return null
+
+    if(!payload?._id) return null
 
 
      // const user = await pb.collection('users').getOne(payload?.id, { cache: 'no-store',  $cancelKey: null, // ✅ disables auto-cancellation});
@@ -38,20 +48,16 @@ export async function getVerifyUser() {
  
   const cookie = await cookies()
   const session = cookie.get('session')?.value
-    
 
-    const payload = await decrypt(session )
+  if(!session) return null
 
-    console.log(payload,"asdasdhaksjdhasdkjashdkajsdhaksjdhaksdjahskjashdkajsdh")
+    const payload = await decrypt(session ) as PayloadUser
+
+   // console.log(payload,"asdasdhaksjdhasdkjashdkajsdhaksjdhaksdjahskjashdkajsdh")
 
     if(!payload?.id) return null
-
-
-      const user = await pb.collection('users').getOne(payload?.id, { cache: 'no-store',  $cancelKey: null, // ✅ disables auto-cancellation
-  });
-
       
-    return user
+    return payload
     
 }
 
@@ -74,7 +80,7 @@ export async function editUser( formData: FormData) {
    
     message:"asdkasdasjkd"
    }
-  } catch (error) {
+  } catch (error:any) {
     console.log(error,"Error updating user")
     console.log(error.response)
     return { error: 'Error updating user' }
@@ -96,7 +102,7 @@ export async function getUsers() {
     console.log(result.items,"Result Items")
     return result.items
 
-  } catch (error) {
+  } catch (error:any) {
     console.error('Error al obtener usuarios:', error)
     throw new Error('No se pudieron obtener los usuarios')
   }

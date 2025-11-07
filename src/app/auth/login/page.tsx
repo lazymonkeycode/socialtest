@@ -1,6 +1,6 @@
 
 import  pb  from '@/database/pockebase'
-import SignInForm from '@/app/ui/SignInForm'
+import SignInForm from '@/app/ui/auth/SignInForm'
 
 export default function SignupForm() {
 

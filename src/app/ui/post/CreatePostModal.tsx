@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useActionState } from 'react';
-import { createPost } from '../actions/posts';
+import { createPost } from '../../actions/posts';
 
-import { useUser } from '../context/UserContext';
+import { useUser } from '../../context/UserContext';
+import { useSocket } from '../../context/SocketContext';
+import MarkdownEditor from './Markdown';
 
 export default function CreatePostModal() {
 
@@ -12,22 +14,21 @@ export default function CreatePostModal() {
   const [formData, setFormData] = useState({ name: '', email: '' });
   const userContext = useUser()
 
+  const socketContext = useSocket()
+  
+ // console.log(userContext?.currentUser)
   //action
   const [state, action, pending] = useActionState(async (prevState: any, formData: FormData) => {
 
-
-    console.log(formData,"formdataaaaaaaaaaaaaaaaaaa")
-
-
-
     const res = await createPost(prevState, formData)
 
-    // console.log(res)
+    console.log(res)
 
-    if (!res.errors) {
+    if (!res?.errors) {
 
       // opcional: redirigir
       // window.location.href = '/dashboard'
+      //socketContext.socket.current?.emit("new-post",res.data)
     }
 
     return res
@@ -41,13 +42,13 @@ export default function CreatePostModal() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center ">
+    <div className=" ">
       {/* Botón para abrir el modal */}
       <button
         onClick={() => setIsOpen(true)}
-        className="px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700"
+        className="px-4 py-2 bg-white mb-2 rounded hover:bg-blue-700"
       >
-        Abrir formulario
+        nuevo post
       </button>
 
       {/* Fondo oscuro del modal */}
@@ -79,7 +80,7 @@ export default function CreatePostModal() {
 
 
 
-             
+              <input type='hidden' name='author' value={userContext?.currentUser?._id.toString()}  /> 
               <div>
                 <label className="block mb-1 text-sm font-medium text-gray-700">
                   Titulo
@@ -102,6 +103,7 @@ export default function CreatePostModal() {
                 <label className="block mb-1 text-sm font-medium text-gray-700">
                   Contenido
                 </label>
+                <MarkdownEditor></MarkdownEditor>
                 <textarea
                   name='body'
                   id="body"

@@ -26,7 +26,7 @@ export default async function middleware(req: NextRequest) {
   if (cookieValue) {
     try {
       session = await decrypt(cookieValue)
-      console.log('Session ID:', session.id)
+      //console.log('Session ID:', session.id)
       
     } catch (error) {
       console.error('Error processing session:', error)
@@ -58,10 +58,10 @@ export default async function middleware(req: NextRequest) {
     }
   }
  */
-  console.log('Path:', path)
+/*   console.log('Path:', path)
   console.log('Is Protected Route:', isProtectedRoute)
   console.log('Is Public Route:', isPublicRoute)
-  console.log('Is Admin Route:', isAdminRoute)
+  console.log('Is Admin Route:', isAdminRoute) */
 
  if(isPublicRoute && cookieValue){
    return NextResponse.redirect(new URL('/dashboard', req.nextUrl))

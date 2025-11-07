@@ -1,5 +1,6 @@
 import { z } from 'zod'
- 
+import { User } from '@/app/types/users'
+
 export const LoginFormSchema = z.object({
 
   email: z.string().email({ message: 'Please enter a valid email.' }).trim(),
@@ -38,14 +39,15 @@ export const SignupFormSchema = z.object({
 export type FormState =
   | {
       errors?: {
-                general?: string[]
-
+        server?: string[]
         username?: string[]
         email?: string[]
         password?: string[]
         role?: string[]
       }
       message?: string
+      data?: User
+      token?: string
     }
   | undefined
 

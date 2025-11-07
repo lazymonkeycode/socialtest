@@ -1,11 +1,17 @@
 import { z } from 'zod'
- 
+import { Post } from '@/app/types/post'
+
+
+
+
+
 export const CreatePostFormSchema = z.object({
 
   title: z.string().trim(),
-  body: z
+  content: z
     .string()
     .trim(),
+  author:z.string().trim()
 })
  
 
@@ -18,17 +24,11 @@ export type FormState =
   | {
       errors?: {
         general?: string[]
-
         title?: string[]
-        body?: string[]
-       
+        content?: string[]
+        author?:string[]
       }
-      data?:{
-        id:string,
-        title:string,
-        body:string,
-        createAt:Date,
-      }
+      data?:Post
       message?: string
     }
   | undefined

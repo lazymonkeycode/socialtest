@@ -1,4 +1,4 @@
-import PostList from "./ui/PostList";
+import PostList from "./ui/post/PostList";
 
 
 export default function HomePage() {

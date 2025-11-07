@@ -7,8 +7,7 @@ import { useActionState } from 'react'
 export default function SignInForm() {
   const { setUser } = useUser() as any
 
-  
-  
+
   const [state, formAction, isPending] = useActionState(
     async (prevState: any, formData: FormData) => {
 
@@ -92,8 +91,8 @@ export default function SignInForm() {
         </button>
 
         <p className="text-center text-sm text-gray-600">
-          ¿Ya tienes una cuenta?{' '}
-          <a href="/login" className="font-medium text-blue-600 hover:underline">
+          ¿No tienes una cuenta?{' '}
+          <a href="/auth/signup" className="font-medium text-blue-600 hover:underline">
             Inicia sesión
           </a>
         </p>

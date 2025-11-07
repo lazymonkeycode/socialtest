@@ -12,7 +12,7 @@ interface NavbarProps {
 export default function Navbar() {
   const [open, setOpen] = useState(false)
 
-      const { currentUser } = useUser();
+      const userContext = useUser();
   
   return (
     <header className="w-full bg-white border-b shadow-sm">
@@ -21,13 +21,13 @@ export default function Navbar() {
         <h1 className="text-xl font-semibold text-gray-800">EduPanel Admin</h1>
 
         {/* User dropdown */}
-          <p>{currentUser?.email}</p>
+          <p>{userContext.currentUser?.email}</p>
         <div className="relative">
           <button
             onClick={() => setOpen(!open)}
             className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 transition px-3 py-2 rounded-md"
           >
-            <span className="text-gray-800 font-medium">{currentUser?.username}</span>
+            <span className="text-gray-800 font-medium">{userContext.currentUser?.username}</span>
             <ChevronDown
               className={`w-4 h-4 text-gray-600 transition-transform ${
                 open ? 'rotate-180' : ''

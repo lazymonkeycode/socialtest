@@ -52,7 +52,7 @@ const userSchema = new mongoose.Schema({
         room: { type: mongoose.Schema.Types.ObjectId, ref: 'Room' },
         lastReadAt: { type: Date, default: null },
       }],
-    password: String,
+    password: { type: String, required: true },
     number: String,
     address: String,
     city: String,
@@ -77,19 +77,24 @@ const userSchema = new mongoose.Schema({
 
 
  userSchema.pre('save', async function (next) {
+
+    console.log("asdujkhnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnndakjsdaksjdhaksjdhaskjdhask")
     if (!this.isModified('password')) return next()
         if(this.password.length > 20){
-            next()
+            return next()
         }
-    this.password = await bcrypt.hash(this.password, 10)
-    next()
+
+        console.log(this.password,"asdjahasd passswrd hashear")
+    const hashedPassword = await bcrypt.hash(this.password, 10)
+    this.password = hashedPassword
+    return next()
 })
 
-/*
-userSchema.methods.comparePassword = async function (password) {
+
+userSchema.methods.comparePassword = async function (   password: string): Promise<boolean> {
 
     return await bcrypt.compare(password, this.password)
-} */
+} 
 
 export const User = mongoose.models?.User || mongoose.model("User", userSchema);
 

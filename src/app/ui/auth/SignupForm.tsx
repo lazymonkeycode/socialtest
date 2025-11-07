@@ -1,14 +1,48 @@
-'use client'
+"use client"
+import { useActionState } from "react"
+import { signup } from "@/app/actions/auth"
+import { useUser } from "@/app/context/UserContext"
 
-import { signup } from '@/app/actions/auth'
-import { useActionState } from 'react'
+type SignupErrors = {
+  username?: string[]
+  email?: string[]
+  password?: string[]
+}
+
+type ActionState = {
+  errors?: SignupErrors
+  
+} | null
+
+function hasFieldErrors(errors: SignupErrors | { general: string[] } | undefined): errors is SignupErrors {
+  return !!errors && ('username' in errors || 'email' in errors || 'password' in errors)
+}
 
 export default function SignupForm() {
-  const [state, action, pending] = useActionState(signup, undefined)
 
+
+    const userContext = useUser()
+
+
+      const [state, action, pending] = useActionState(async (state: ActionState, formData: FormData) => {
+              const res = await signup(state || {}, formData)
+
+              console.log(res)
+
+              if (!res.errors) {
+
+               // userContext?.setUser(res.data,)
+                  window.location.href = '/dashboard'
+              }
+      
+              return {
+                errors: hasFieldErrors(res?.errors) ? res.errors : {}
+              }
+          },
+          null)
+    
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <form
+    <form
         action={action}
         className="w-full max-w-md bg-white p-8 rounded-xl shadow-md space-y-6"
       >
@@ -25,13 +59,14 @@ export default function SignupForm() {
             Nombre
           </label>
           <input
-            id="name"
-            name="name"
+            type='text'
+            id="username"
+            name="username"
             placeholder="Tu nombre"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {state?.errors?.username && (
-            <p className="mt-1 text-sm text-red-600">{state.errors.username}</p>
+          {state?.errors?.username && state.errors.username.length > 0 && (
+            <p className="mt-1 text-sm text-red-600">{state.errors.username.join(', ')}</p>
           )}
         </div>
 
@@ -50,8 +85,8 @@ export default function SignupForm() {
             type="email"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {state?.errors?.email && (
-            <p className="mt-1 text-sm text-red-600">{state.errors.email}</p>
+          {state?.errors?.email && state.errors.email.length > 0 && (
+            <p className="mt-1 text-sm text-red-600">{state.errors.email.join(', ')}</p>
           )}
         </div>
 
@@ -70,7 +105,7 @@ export default function SignupForm() {
             placeholder="••••••••"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {state?.errors?.password && (
+          {state?.errors?.password && state.errors.password.length > 0 && (
             <div className="mt-2 text-sm text-red-600">
               <p>La contraseña debe:</p>
               <ul className="list-disc list-inside">
@@ -95,13 +130,12 @@ export default function SignupForm() {
         <p className="text-center text-sm text-gray-600">
           ¿Ya tienes una cuenta?{' '}
           <a
-            href="/login"
+            href="/auth/login"
             className="font-medium text-blue-600 hover:underline"
           >
             Inicia sesión
           </a>
         </p>
       </form>
-    </div>
   )
 }

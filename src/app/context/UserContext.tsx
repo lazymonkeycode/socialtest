@@ -7,7 +7,7 @@ import { JWTPayload } from "jose";
 
 type UserContextType = {
     currentUser: User|JWTPayload|null ;
-    setUser:(user: User ,token:string) => void;
+    setUser:(user: User|null ,token:string|null) => void;
     token:string|null
 };
 

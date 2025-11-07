@@ -7,21 +7,27 @@ import { logout } from "../actions/auth";
 
 export function Header() {
   
-  const { currentUser, setUser } = useUser();
+  const userContext = useUser();
   const [showMenu, setShowMenu] = useState(false);
   const [notifications] = useState(3); // ejemplo: 3 notificaciones
 
   const toggleMenu = () => setShowMenu((prev) => !prev);
 
+   // determine a safe display name (ensure it's a string before rendering)
+  const displayName = typeof userContext?.currentUser?.username === "string"
+    ? userContext!.currentUser!.username
+    : "Invitado";
+
+
   const handleLogout =async () => {
     // aquí puedes limpiar el usuario o llamar a tu API
-    setUser(null,null)
+    userContext?.setUser(null,null)
     await logout()
                   
   };
-  console.log(currentUser)
+ // console.log(currentUser)
 
-  if(!currentUser) return 
+  if(!userContext?.currentUser) return 
   return (
     <header className="bg-white border-b shadow-sm px-6 py-3 flex justify-between items-center">
       {/* Logo o título */}
@@ -49,7 +55,7 @@ export function Header() {
               <User className="w-5 h-5 text-gray-700" />
             </div>
             <span className="hidden sm:block text-gray-800 font-medium">
-              {currentUser?.username || "Invitado"}
+              {displayName}
             </span>
           </button>
 

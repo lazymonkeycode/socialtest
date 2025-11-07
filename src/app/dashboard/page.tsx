@@ -12,7 +12,7 @@ export default   async function AdminDashboard() {
 
   let section = 'teachers'
 
-  const users = await getUsers()
+  const users = [] //await getUsers()
   const user = await getVerifyUser() // usuario actual
 
 /*   const [users, setUsers] = useState<any[]>([])

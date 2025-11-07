@@ -34,9 +34,10 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
 
   useEffect(() => {
 
-    console.log(userContext,"asdasudjhasd")
+    //console.log(userContext,"asdasudjhasd")
+    //console.log(userContext)
     
-    if(userContext?.currentUser && userContext.token && !socket.current){
+    if(userContext?.currentUser && userContext.token ){
        socketService.connect(userContext?.token ? userContext.token : "")  
     
        socket.current= socketService.getSocket() 
@@ -64,7 +65,7 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
         console.log(data,"datos del socket connecado")
 
         
-        setOnlineUsers(onlineFriends.filter((user)=>user.id!= data._id ? true : false))
+        setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
 
 
     })

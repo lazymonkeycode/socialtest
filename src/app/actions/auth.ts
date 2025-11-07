@@ -1,13 +1,15 @@
 "use server"
-import { LoginFormSchema,SignupFormSchema, FormState } from '@/lib/validations/auth'
+import { LoginFormSchema, SignupFormSchema, FormState } from '@/lib/validations/auth'
 import { createSession } from '@/lib/session'
 import { redirect } from 'next/navigation'
 import pb from '../../database/pockebase'
 import { connectDB } from '@/lib/database/mongo'
 import { deleteSession } from '@/lib/session'
 import User from '@/lib/database/schemas/user'
-
+import UserService from '@/app/service/User'
 await connectDB()
+
+
 
 export async function login(state: FormState, formData: FormData) {
 
@@ -26,48 +28,31 @@ export async function login(state: FormState, formData: FormData) {
     }
 
     const { email, password } = validatedFields.data
-    
-    const mongoUser = await User.findOne({email})
 
-    if(!mongoUser) return {
-        error: "no user found in mongo database",
-      }
+    console.log('➡️ Autenticando usuario:', email)
 
-    // 2️⃣ Intentar autenticación en PocketBase
-    const authData = await pb.collection('users').authWithPassword(email, password)
+    // 2️⃣ DB logic to authenticate user
+    const userService = new UserService({  email, password })
 
- 
+    const user = await userService.login()
 
-    if (!authData?.record) {
-      return {
-        errors: { general: ['No se pudo autenticar al usuario.'] },
-      }
-    }
-    console.log('✅ Usuario autenticado:', authData.record)
-    
+    if(!user) return 
 
-    const user = {
-      _id:mongoUser._id.toString(),
-      id: authData.record.id,
-      email: authData.record.email,
-      username: authData.record.username,
-      role: authData.record.role,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días
-    }
     // 3️⃣ Crear sesión (ej. guardada en cookie)
-    await createSession(user)
+    await createSession({
+      ...user,
+     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días expiresAt:
+    })
 
     return user
     // 4️⃣ Redirigir al dashboard
-   
-  } catch (error) {
+
+  } catch (error: any) {
     // 🧠 PocketBase lanza un error con un mensaje legible
     console.error('Error al autenticar:', error)
-        console.error('Error al autenticar:', error.response)
+    console.error('Error al autenticar:', error.response)
 
-
-    // Si el error viene de PocketBase
-    if (error?.status === 400) {
+    if (error.message?.includes('credentials')) {
       return {
         errors: {
           email: ['Email o contraseña incorrectos.'],
@@ -76,15 +61,16 @@ export async function login(state: FormState, formData: FormData) {
       }
     }
 
+
     // Otro tipo de error
     return {
       errors: {
-        general: ['Ocurrió un error inesperado. Intenta de nuevo.'],
+        server: ['Ocurrió un error inesperado. Intenta de nuevo.'],
       },
     }
   }
 
-   redirect('/dashboard')
+  redirect('/dashboard')
 }
 
 
@@ -108,57 +94,44 @@ export async function signup(state: FormState, formData: FormData) {
 
     console.log('➡️ Registrando usuario:', email)
 
-    const user = await pb.collection('users').create({
-      username,
-      email,
-      password,
-      emailVisibility: true,
-      passwordConfirm: password,
-      role: 'admin',
-    })
 
 
-     const mongoUser = new User({
-      username,
-      email,
-      password:password,
-      role:"user"
-    })
-
-    console.log(mongoUser)
-
-    await mongoUser.save() 
+    // 2️⃣ DB logic to authenticate user
     
-    console.log('✅ Usuario creado:', user)
+    const userService = new UserService({ username, email, password, role: 'admin' })
 
-    const authData = await pb.collection('users').authWithPassword(email, password)
 
-    await createSession({
-      _id:mongoUser._id.toString(),
-      id: authData.record.id,
-      email: authData.record.email,
-      username: authData.record.username,
-      role:authData.record.role,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días
-    })
+    const user =await userService.register()
 
-   
-    
-  } catch (error: any ) {
+    //const authData = await pb.collection('users').authWithPassword(email, password)
+
+    //console.log(user)
+
+      await createSession({
+        ...user,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días
+      })
+
+
+    /*  await createSession({
+       _id: mongoUser._id.toString(),
+       id: authData.record.id,
+       email: authData.record.email,
+       username: authData.record.username,
+       role: authData.record.role,
+       
+     }) */
+
+       return {
+        data:user,
+        message:"user registered successfully"
+       }
+
+
+  } catch (error: any) {
     console.error('❌ Error al registrar usuario:', error)
 
-    // 🧠 PocketBase devuelve un error estructurado si el email ya existe o no es válido
-    if (error?.status === 400 && error?.data?.data) {
-      const fieldErrors: Record<string, string[]> = {}
-
-      for (const [key, value] of Object.entries(error.data.data)) {
-        fieldErrors[key] = [(value as any).message || 'Campo inválido']
-      }
-
-      return {
-        errors: fieldErrors,
-      }
-    }
+    
 
     // 🔄 Error genérico
     return {
