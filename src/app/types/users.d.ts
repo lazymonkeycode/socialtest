@@ -1,4 +1,5 @@
 
+import { JWTPayload } from "jose";
 
 
 export type User = {
@@ -14,9 +15,18 @@ export type User = {
 
 
 
-interface UserServiceInterface {
+export interface UserServiceInterface {
    
 
     login:()=>Promise<UserDef>
     register:()=>Promise<UserDef>
+}
+
+
+export interface PayloadUser extends JWTPayload {
+    _id: string;
+    username: string;
+    email: string;
+    password?:string;
+    // otros campos relevantes del usuario
 }

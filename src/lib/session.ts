@@ -9,10 +9,9 @@ import { cookies } from 'next/headers'
 import { User } from '@/app/types/users'
 export interface SessionPayload extends JWTPayload  {
 
-
   expiredAt?:Date;
 
- }
+}
 
 const secretKey = process.env.SESSION_SECRET
 console.log(secretKey,"SESSION KEY")

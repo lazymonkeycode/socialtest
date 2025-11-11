@@ -14,11 +14,7 @@ const messageSchema = new mongoose.Schema({
         contentType: String,
     },
 
-    room: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Room',
-        required: true,
-    },
+    
      to: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

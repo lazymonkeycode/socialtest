@@ -6,9 +6,13 @@ import "./globals.css";
 import { UserProvider } from "./context/UserContext";
 import { SocketContextProvider } from "./context/SocketContext";
 import { getUser,getToken } from "./actions/users";
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
+import { getFollowers } from "./actions/users";
 import { Header } from "./ui/Header";
 
+import FriendsList from "./ui/FriendsList";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -23,6 +27,7 @@ export default async function RootLayout({
 
   const user = await getUser()
   const token = await getToken()
+  //const followers = await getFollowers(String(user?._id))
  // console.log(token,"tkennnnnnnnnnnnnnnnnnnnnnnnnnnn")
  // console.log(user,"userrrrrrrrrrrrrrrrrrrrrrrrrr")
   //console.log(user,"desde rooot")
@@ -31,12 +36,15 @@ export default async function RootLayout({
       <body>
 
         <UserProvider user={user}
+        
         token={token}
         >
 
-          {user && <Header></Header>}
+         
           <SocketContextProvider>
+             {user && <Header></Header>}
             {children}
+            <FriendsList></FriendsList>
           </SocketContextProvider>
         </UserProvider>
 

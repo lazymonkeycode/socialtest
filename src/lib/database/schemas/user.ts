@@ -32,18 +32,40 @@ const userSchema = new mongoose.Schema({
             ref: 'Room'
         }
     ],
+    FriendRequests:[
+        {
+           type: mongoose.Schema.Types.ObjectId,
+            ref: 'User'
+        }
+    ],
+   
     friends:[
         {
            type: mongoose.Schema.Types.ObjectId,
             ref: 'User' 
         }
     ],
+    followersCont: { type: Number, default: 0 },
+    followingCont: { type: Number, default: 0 },
     followers:[
         {
            type: mongoose.Schema.Types.ObjectId,
             ref: 'User' 
         }
     ],
+    following:[
+        {
+           type: mongoose.Schema.Types.ObjectId,
+            ref: 'User'
+        }
+    ],
+    friendRequests:[
+        {
+           type: mongoose.Schema.Types.ObjectId,
+            ref: 'FriendRequest'
+        }
+    ],
+
     notifications: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Notification'

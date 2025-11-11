@@ -1,11 +1,12 @@
 
-import { th } from 'zod/locales'
-import User from '../../lib/database/schemas/user'
+
 import { User as UserDef } from '../types/users'
 import bcrypt from 'bcrypt'
 import { UserServiceInterface } from '../types/users'
+import Notification from '@/lib/database/schemas/notification'
+import FriendRequest from '@/lib/database/schemas/friendRequest'
 
-
+import User from '../../lib/database/schemas/user'
 
 class UserService implements UserServiceInterface {
     _id: string | undefined
@@ -22,6 +23,183 @@ class UserService implements UserServiceInterface {
         this._id=_id
     }
     
+
+    async sendFriendRequest(to:string):Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        console.log(this._id,"Sending friend request from user id")
+        console.log(to,"to user id")
+        const existingUser = await User.findById(this._id );
+        const toUser = await User.findById(to);
+
+        if (!existingUser || !toUser) {
+            throw new Error('this user doenst exists ');
+        }
+
+        console.log(existingUser,"existing user sending friend request")
+        console.log(toUser,"to user receiving friend request")
+
+        const newFriendRequest = new FriendRequest({
+            from: existingUser._id,
+            to: toUser._id,
+            status: 'pending',
+            type: 'outgoing'
+        });
+        
+        await newFriendRequest.save();
+
+     /*    existingUser.friendRequests.push(newFriendRequest._id);
+        toUser.friendRequests.push(newFriendRequest._id);
+        await existingUser.save();
+        await toUser.save();
+         */
+
+
+         return  JSON.parse(JSON.stringify(newFriendRequest)); 
+
+
+    }  
+
+     async getConnectedFriends():Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const friends  = await User.findById(this._id )
+        .populate({path:'friends',select:'_id username avatar online' ,match:{isConnected:true}} );
+        
+
+
+        
+        if (!friends) {
+            throw new Error('this user doenst exists ');
+        }
+
+
+         return  JSON.parse(JSON.stringify({ friends:friends.friends })); 
+
+
+    }  
+
+
+    async getFriendRequests():Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const outgoing = await FriendRequest.find({ from: this._id }).populate('to from');
+        const incoming = await FriendRequest.find({ to: this._id }).populate('to from');
+        
+        if (!outgoing || !incoming) {
+            throw new Error('this user doenst exists ');
+        }
+
+
+         return  JSON.parse(JSON.stringify({ outgoing, incoming })); 
+
+
+    }  
+
+       
+    async getUserByFilter(filter:any):Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const existingUser = await User.findOne(filter );
+        
+        if (!existingUser) {
+            throw new Error('this user doenst exists ');
+        }
+
+        
+         return  JSON.parse(JSON.stringify(existingUser)); 
+
+
+    }  
+
+    
+    async getUserById(userId:string):Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const existingUser = await User.findById(this._id );
+        
+        if (!existingUser) {
+            throw new Error('this user doenst exists ');
+        }
+
+        
+         return  JSON.parse(JSON.stringify(existingUser)); 
+
+
+    }  
+      async getNotifications(page:number|undefined):Promise<any[]> {
+        // Lógica de registro de usuario
+       
+        
+        const existingUser = await User.findById(this._id )
+        .populate({
+            path:"notifications",
+            options: { sort: { created_at: -1 }, limit: 5,offset:page ? (page-1)*5 :0 },
+        })
+
+        
+       // console.log(existingUser,"existing user in get notifications")
+        if (!existingUser) {
+            throw new Error('User'+this._id+' doesnt exists ');
+        }
+        console.log(existingUser.notifications,"existingUser.notifications")
+        
+        if(!existingUser.notifications ) return []
+
+        const notifications = existingUser.notifications
+        //const notifications = await Notification.find({ to :this._id}).sort({ createdAt: -1 });
+        console.log(notifications,"notifications found")
+
+         return  JSON.parse(JSON.stringify(notifications)); 
+
+
+    }  
+    async getFollowers():Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const existingUser = await User.findById({ _id: this._id });
+        
+        if (!existingUser) {
+            throw new Error('User'+this._id+' doesnt exists ');
+        }
+        
+         return  JSON.parse(JSON.stringify(existingUser.followers)); 
+
+
+    }  
+    
+    
+    async followUser(userId:string):Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const existingUser = await User.findById(this._id );
+        
+        if (!existingUser) {
+            throw new Error('this user doenst exists ');
+        }
+
+        
+        if(existingUser.followers.includes(userId)){
+            console.log("removing follower")
+            existingUser.followers = existingUser.followers.filter(followerId => followerId != userId);
+        }else{
+            console.log("adding follower")
+            existingUser.followers.push(userId);
+        }
+
+        await existingUser.save();
+        
+         return  JSON.parse(JSON.stringify(existingUser)); 
+
+
+    }  
+
 
     async login():Promise<UserDef> {
         // Lógica de inicio de sesión

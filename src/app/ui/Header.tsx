@@ -4,13 +4,16 @@ import { Bell, User, LogOut } from "lucide-react"; // usa lucide-react o react-i
 import { useUser } from "../context/UserContext"; // tu hook del contexto
 import NotificationBell from "./NotificationBell";
 import { logout } from "../actions/auth";
+import {useSocket} from "../context/SocketContext";
+
 
 export function Header() {
   
   const userContext = useUser();
   const [showMenu, setShowMenu] = useState(false);
-  const [notifications] = useState(3); // ejemplo: 3 notificaciones
-
+  
+  //const [notifications] = useState(3); // ejemplo: 3 notificaciones
+  const SocketContext = useSocket();
   const toggleMenu = () => setShowMenu((prev) => !prev);
 
    // determine a safe display name (ensure it's a string before rendering)
@@ -23,6 +26,8 @@ export function Header() {
     // aquí puedes limpiar el usuario o llamar a tu API
     userContext?.setUser(null,null)
     await logout()
+    
+    SocketContext?.socket.current?.disconnect()
                   
   };
  // console.log(currentUser)
@@ -64,6 +69,10 @@ export function Header() {
             <div className="absolute right-0 mt-2 w-48 bg-white border rounded-md shadow-lg z-50">
               <button
                 className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center gap-2"
+              
+              onClick={()=>{
+                window.location.href="/user/"+displayName
+              }}
               >
                 <User className="w-4 h-4" />
                 Perfil

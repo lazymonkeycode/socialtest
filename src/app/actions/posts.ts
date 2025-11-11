@@ -8,6 +8,53 @@ await connectDB()
 
 
 
+export async function deletePost(
+  postId:string
+) {
+    
+    try {
+        
+       
+      const postService = new PostService({_id:postId})
+
+      const posts =await  postService.delete(null)
+
+      return posts
+
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
+
+export async function getPostById(
+  postId:string
+) {
+    
+    try {
+        
+       
+      const postService = new PostService({_id:postId})
+
+      const posts =await  postService.getPostById()
+
+      return posts
+
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
 export async function getPosts(
   filter:{title:string,date:Date,}
   ,page:number
@@ -20,8 +67,9 @@ export async function getPosts(
        
       const postService = new PostService({})
 
-      postService.getByFilter(null)
+      const posts = postService.getByFilter(null)
 
+      return posts
     } catch (error) {
         console.log(error)
 
@@ -32,6 +80,40 @@ export async function getPosts(
     
 }
 
+
+export async function likePost(
+  postId:string,
+  userId:string,
+  like?:boolean
+) {
+    
+    try {
+        
+
+      console.log("likePost action called with:", postId, userId, like);
+       
+      const postService = new PostService({_id:postId})
+
+      const post = await postService.like(userId,like)
+
+     // return posts
+
+     return post
+     
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
+
+
+
+
 export async function createPost(state:FormState,formData:FormData) {
  
 
@@ -41,7 +123,6 @@ export async function createPost(state:FormState,formData:FormData) {
       // 1️⃣ Validar campos
 
       const validatedFields = CreatePostFormSchema.safeParse({
-        title: formData.get('title'),
         content: formData.get('body'),
         author: formData.get('author')
       })
@@ -55,21 +136,23 @@ export async function createPost(state:FormState,formData:FormData) {
   
       console.log("asdlakjsdkajsdalsdalskasd")
 
-      const { title,content,author } = validatedFields.data
+      const { content,author } = validatedFields.data
   
       
       const postService = new PostService({
-        title,
+        
         content,
         author
       })
 
-      const post = postService.create()
+      const post =await postService.create()
 
-    /*  return {
+      console.log("Post creado:", post);
+
+      return {
         data:post,
         message:"your Post has been created successfully"
-      } */
+      } 
       // 4️⃣ Redirigir al dashboard
      
     } catch (error) {

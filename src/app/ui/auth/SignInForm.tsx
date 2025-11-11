@@ -24,7 +24,7 @@ export default function SignInForm() {
           role: res.role
         },res.token)
         // opcional: redirigir
-         window.location.href = '/dashboard'
+         window.location.href = '/'
       
       }
 

@@ -7,7 +7,7 @@ import { Post } from '@/app/types/post'
 
 export const CreatePostFormSchema = z.object({
 
-  title: z.string().trim(),
+  
   content: z
     .string()
     .trim(),

@@ -6,20 +6,27 @@ import { createPost } from '../../actions/posts';
 import { useUser } from '../../context/UserContext';
 import { useSocket } from '../../context/SocketContext';
 import MarkdownEditor from './Markdown';
+import PostEditor from './CreatePostForm';
+import { usePostsStore } from '@/app/store/postStore';
+
 
 export default function CreatePostModal() {
 
 
+    const [text, setText] = useState<string>("");
+  
   const [isOpen, setIsOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '' });
   const userContext = useUser()
-
+  const {setPosts,posts} = useUser()
   const socketContext = useSocket()
   
+  const {addPost} = usePostsStore()
  // console.log(userContext?.currentUser)
   //action
   const [state, action, pending] = useActionState(async (prevState: any, formData: FormData) => {
 
+    formData.append('body', text);
     const res = await createPost(prevState, formData)
 
     console.log(res)
@@ -29,6 +36,19 @@ export default function CreatePostModal() {
       // opcional: redirigir
       // window.location.href = '/dashboard'
       //socketContext.socket.current?.emit("new-post",res.data)
+
+      addPost(res.data)
+      if(socketContext && socketContext?.socket ) {
+          
+          socketContext?.socket?.current?.emit("new-post",{
+            _id:res.data._id,
+            author:res.data.author
+          })
+
+      } 
+      
+
+      setIsOpen(false)
     }
 
     return res
@@ -40,6 +60,8 @@ export default function CreatePostModal() {
     console.log('Datos enviados:', formData);
     setIsOpen(false); // cerrar modal al enviar
   };
+
+  if(!userContext && !userContext?.currentUser) return
 
   return (
     <div className=" ">
@@ -80,36 +102,14 @@ export default function CreatePostModal() {
 
 
 
-              <input type='hidden' name='author' value={userContext?.currentUser?._id.toString()}  /> 
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Titulo
-                </label>
+              <input type='hidden' name='author' value={userContext.currentUser?._id.toString()}  /> 
+          
                 
-                <input
-                  name='title'
-
-                  id="title"
-                  type="text"
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring focus:ring-blue-200"
-                  required
-                />
-                {state?.errors?.title && (
-                  <p className="mt-1 text-sm text-red-600">{state.errors.title}</p>
-                )}
-              </div>
-
+             
               <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Contenido
-                </label>
-                <MarkdownEditor></MarkdownEditor>
-                <textarea
-                  name='body'
-                  id="body"
-                  className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring focus:ring-blue-200"
-                  required
-                />
+                
+                <PostEditor text={text} setText={setText}></PostEditor>
+                
                 {state?.errors?.body && (
                   <p className="mt-1 text-sm text-red-600">{state?.errors.body}</p>
                 )}

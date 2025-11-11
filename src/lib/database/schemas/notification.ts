@@ -37,7 +37,7 @@ const notificationSchema = new mongoose.Schema({
   },
   
 }, {
-  toObject: {
+  /* toObject: {
     virtuals: true, // incluye virtuals si tienes definidos
     versionKey: false, // elimina __v
     transform: (doc, ret) => {
@@ -46,17 +46,14 @@ const notificationSchema = new mongoose.Schema({
       delete ret._id;
       return ret;
     }
-  },
+  }, */
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
 
-// Índices para mejorar el rendimiento de las consultas
-notificationSchema.index({ to_user: 1, read: 1, created_at: -1 });
-notificationSchema.index({ to_client: 1, read: 1, created_at: -1 });
-notificationSchema.index({ from_user: 1, read: 1, created_at: -1 });
-notificationSchema.index({ from_client: 1, read: 1, created_at: -1 });
+
+export const Notification = mongoose.models?.Notification || mongoose.model("Notification", notificationSchema);
 
 
-const Notification = mongoose.model('Notification', notificationSchema);
+//const Notification = mongoose.model('Notification', notificationSchema);
 
 export default Notification; 

@@ -32,7 +32,7 @@ export default function SignupForm() {
               if (!res.errors) {
 
                // userContext?.setUser(res.data,)
-                  window.location.href = '/dashboard'
+                  window.location.href = '/'
               }
       
               return {

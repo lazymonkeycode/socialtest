@@ -1,10 +1,7 @@
 import mongoose from 'mongoose';
 
 const postSchema = new mongoose.Schema({
-    title: {
-        type: String,
-        required: true,
-    },
+  
     content: {
         type: String,
         required: true,
@@ -13,20 +10,28 @@ const postSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     },
-    likes: {
-        type: Number,
-        default: 0
-    },
-    comments: [
-        {
-            user: {
+   
+    likedUsers:  {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: 'User'
-            },
-            body: String,
-            datetime: Date,
+    },
+    dislikedUsers:  {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User'
+    },
+    likes:{
+        type:Number,
+        default:0
+    },
 
-        }
+    
+    dislikes:{
+            type:Number,
+            default:0
+        },
+    comments: [
+    { type: mongoose.Schema.Types.ObjectId, ref: 'Comment' }
+  
     ],
 
 

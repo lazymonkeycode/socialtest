@@ -2,14 +2,152 @@
 import pb from "../../database/pockebase";
 import { cookies } from "next/headers";
 import { decrypt } from "../../lib/session";
-import { JWTPayload } from "jose";
 
-export interface PayloadUser extends JWTPayload {
-    _id: string;
-    username: string;
-    email: string;
-    password?:string;
-    // otros campos relevantes del usuario
+import UserService from "../service/User";
+
+
+import { PayloadUser } from "../types/users";
+
+
+
+export async function getConnectedFriends(userId:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:userId})
+    
+    const friendRequest = await userServicie.getConnectedFriends()
+
+    return {
+      data:friendRequest
+    }
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
+
+
+
+export async function getFriendRequests(userId:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:userId})
+    
+    const friendRequest = await userServicie.getFriendRequests()
+
+    return {
+      data:friendRequest
+    }
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
+
+
+
+
+export async function sendFriendRequest(from:string,to:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:from})
+    
+    const user = await userServicie.sendFriendRequest(to)
+
+    return {
+      message:"Friend request sent successfully",
+      data:user
+    }
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
+
+export async function getNotifications(userId:string) {
+ 
+  try {
+
+    console.log("Fetching notifications for user:", userId);
+    const userServicie = new UserService({_id:userId})
+
+    const notificaciones = await userServicie.getNotifications(undefined)
+
+    console.log(notificaciones)
+    return { message: 'User followed successfully',
+      data:notificaciones
+     }
+
+  } catch (error) {
+    
+    console.log(error,"Error following user")
+    return { error: 'Error following user'}
+  }
+    
+}
+
+export async function getFollowers(userId:string) {
+ 
+  try {
+
+    const userServicie = new UserService({_id:userId})
+
+    const followers = await userServicie.getFollowers()
+
+    return { message: 'User followed successfully',
+      data:followers
+     }
+
+  } catch (error) {
+    
+    console.log(error,"Error following user")
+    return { error: 'Error following user'}
+  }
+    
+}
+
+export async function followUser(followerId:string,userId:string) {
+ 
+  try {
+
+    const userServicie = new UserService({_id:followerId})
+
+    await userServicie.followUser(userId)
+
+    return { message: 'User followed successfully' }
+
+  } catch (error) {
+    
+    console.log(error,"Error following user")
+    return { error: 'Error following user'}
+  }
+    
+}
+
+export async function getUserByFilter(filter:{username:string}  ) {
+ 
+  try {
+    const userServicie = new UserService({})
+    
+    const user = await userServicie.getUserByFilter(filter)
+
+    return user
+  } catch (error) {
+    console.log(error,"Error getting user by filter")
+  }
+    
+}
+
+export async function getUserById(userId:string) {
+ 
+  try {
+    const userServicie = new UserService({_id:  userId})
+    
+    const user = await userServicie.getUserById(userId)
+  } catch (error) {
+    
+  }
+    
 }
 
 export async function getUser() {
