@@ -2,7 +2,7 @@ import { useNotificationsStore } from "../store/notificationStore";
 import { markAsRead as markAsReadAction } from "../actions/notifications";
 import { formatDistanceToNow } from "date-fns"; // importa tu función del módulo
 
-type NotificationType = 'follow' | 'like-post' | 'comment' | 'friend-request' | 'new-post';
+type NotificationType = 'follow' | 'like-post' | 'new-post-comment' | 'friend-request' | 'new-post';
 type Notification = {
   _id: string;
   body: string;
@@ -53,7 +53,7 @@ const NotificationItem = ({n}:{n:any})=>{
   const notificationsLabels: Record<NotificationType, string> = {
     follow: "👤",
     "like-post": "❤️",
-    comment: "💬",
+    "new-post-comment": "💬",
     "friend-request": "🤝",
     "new-post": "📝"
   };

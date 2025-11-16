@@ -4,7 +4,7 @@ const roomSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
-    unique: true,
+    
   },
   type: {
     type: String,
@@ -19,6 +19,11 @@ const roomSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  lastRead: {
+    type: Map,
+    of: Date,
+    default: {}
+  },
   owner: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -30,11 +35,14 @@ const roomSchema = new mongoose.Schema({
     
   }],
  
+  totalMessages:{
+    type:Number,
+    default:0
+  },
   messages: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Message',
-    
-  }],
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Message" // 👈 EXACTAMENTE IGUAL
+}],
   is_active: {
     type: Boolean,
     default: true,
@@ -50,6 +58,6 @@ const roomSchema = new mongoose.Schema({
 
 
 
-const Room = mongoose.model('Room', roomSchema);
+export const Room= mongoose.models?.Room || mongoose.model("Room", roomSchema);
 
 export default Room; 

@@ -5,7 +5,8 @@ const messageSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
-    content: {
+   
+     body: {
         type: String,
         required: true,
     },
@@ -35,6 +36,5 @@ const messageSchema = new mongoose.Schema({
     
 });
 
-const Message = mongoose.model('Message', messageSchema);
-
+export const Message = mongoose.models.Message || mongoose.model("Message", messageSchema);
 export default Message;

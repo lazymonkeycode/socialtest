@@ -39,7 +39,7 @@ export default function SignupForm() {
                 errors: hasFieldErrors(res?.errors) ? res.errors : {}
               }
           },
-          null)
+          {errors:{}})
     
   return (
     <form

@@ -23,11 +23,25 @@ const commentSchema = new mongoose.Schema(
         ref: 'User',
       },
     ],
-    responses: {
+    dislikes: {
+      type: Number,
+      default: 0,
+    },
+    dislikedUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
+    totalReplies:{
+      type:Number,
+      default:0
+    },
+    replies:[ {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Comment', // si es una respuesta, apunta al comentario padre
       default: null,
-    },
+    }],
   },
   {
     timestamps: true, // agrega createdAt y updatedAt automáticamente
@@ -55,6 +69,6 @@ commentSchema.methods.toggleLike = async function (userId:string) {
   return comment;
 };
 
-const Comment = mongoose.model('Comment', commentSchema);
+export const Comment = mongoose.models?.Comment || mongoose.model("Comment", commentSchema);
 
 export default Comment;

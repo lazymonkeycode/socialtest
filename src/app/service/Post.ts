@@ -1,14 +1,14 @@
 
-import { th } from 'zod/locales'
 import Post from '../../lib/database/schemas/post'
 import { Post as PostDef } from '../types/post'
-
+import Comment from '@/lib/database/schemas/comment'
 class PostService {
     _id: string | undefined
     title: string | undefined
     content: string | undefined
     author: string | undefined
     createdAt: Date | undefined
+    comments:any[] | undefined
 
     constructor(post: PostDef) {
 
@@ -17,6 +17,70 @@ class PostService {
         this.title = post.title
         this.content = post.content
         this.createdAt = post.createAt || new Date()
+        this.comments =post.comments || []
+    }
+
+   async addComment(data:any) {
+
+        let post = await Post.findById(this._id)
+       
+        if (!post) throw new Error("Post doesnt exists");
+         
+        const comment = new Comment({
+            ...data
+        })
+
+        post.comments.push(comment._id)
+        post.totalComments=post.totalComments+1
+        await comment.save()
+        await post.save() 
+
+
+         // Popular el user
+        await comment.populate({path:"user",select:"_id username avatar"});
+
+        return JSON.parse(JSON.stringify(comment));
+
+    }
+
+
+    async deleteComment(parentCommentId:string,commnetId:string) {
+
+        let post = await Post.findById(this._id)
+       
+        if (!post) throw new Error("Post doesnt exists");
+         
+        const comment = new Comment({
+            ...data
+        })
+
+        post.comments.push(comment._id)
+        post.totalComments=post.totalComments+1
+        await comment.save()
+        await post.save() 
+
+
+         // Popular el user
+        await comment.populate({path:"user",select:"_id username avatar"});
+
+        return JSON.parse(JSON.stringify(comment));
+
+    }
+
+
+     async getPostComments() {
+
+        let post = await Post.findById(this._id)
+       
+        if (!post) throw new Error("Post doesnt exists");
+         
+       
+        
+        await post.save() 
+
+
+        return JSON.parse(JSON.stringify(post));
+
     }
 
 
@@ -42,10 +106,20 @@ class PostService {
     async getByFilter(filter: { title?: string, author?: string } | null) {
 
 
-        const posts = await Post.find({
-            ...filter,
-
-        }).sort("-createdAt").populate("author").lean()
+      const posts = await Post.find({
+  ...filter,
+},)
+  .sort("-createdAt")
+  .populate("author") // llena los datos del autor del post
+  .populate({
+    path: "comments",
+    options: { sort: "-createdAt" }, // comentarios ordenados por fecha
+    populate: {
+      path: "user",
+      select: "_id username avatar", // separar con espacios, no comas
+    },
+  })
+  .lean(); // devuelve objetos planos, no documentos de Mongoose
 
         return JSON.parse(JSON.stringify(posts));
 

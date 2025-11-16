@@ -24,7 +24,10 @@ const postSchema = new mongoose.Schema({
         default:0
     },
 
-    
+    totalComments:{
+        type:Number,
+        default:0
+    },
     dislikes:{
             type:Number,
             default:0
@@ -34,6 +37,11 @@ const postSchema = new mongoose.Schema({
   
     ],
 
+    visibility:{
+        type:String,
+        enum:["hidden","public","friends","followers"],
+        default:"public"
+    }
 
 
 }, {

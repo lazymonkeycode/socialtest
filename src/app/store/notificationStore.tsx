@@ -9,7 +9,7 @@ interface NotificatonState {
     addNotification: (data: any) => void;
     markAsRead: (notificationId: string) => void;
     markAllAsRead: () => void;
-
+    
 }
 
 export const useNotificationsStore = create<NotificatonState>((set) => ({

@@ -3,13 +3,23 @@ import React, { useState,useEffect, use } from "react";
 import PostCard from "@/app/ui/post/PostCard"; // tu componente existente
 import { create } from "domain";
 import { getUserByFilter,getFriendRequests,sendFriendRequest } from "@/app/actions/users";
-import { updateFriendRequestStatus } from "@/app/actions/friendRequests";
 import { useUser } from "@/app/context/UserContext";
 import { send } from "process";
 import { useSocket } from "@/app/context/SocketContext";
-export default function ProfilePage({ params }: { params: { username: string } }) {
-
+import ProfileTabsButtons from "@/app/ui/profile/ProfileTabsButtons";
+import ProfileActivityTab from "@/app/ui/profile/ProfileActivityTab";
+import ProfileFriendsReqTab from "@/app/ui/profile/ProfileFriendsReqTab";
+import ProfileTabs from "@/app/ui/profile/ProfileFriendsTab";
+import ProfileFollowersTab from "@/app/ui/profile/ProfileFollowersTab";
+import { useUserStore } from "@/app/store/userStore";
+export default function ProfilePage({ params }: {  params: Promise<{ username: string }>
+}) {
   
+  
+  const { username } = React.use(params ) 
+
+  const decodedUsername = decodeURIComponent(username);
+  const {setFriendRequests,friendRequests} = useUserStore()
   const SocketContext = useSocket();
   const [activeTab, setActiveTab] = useState("posts");
   const [isFriend, setIsFriend] = useState(false);
@@ -28,7 +38,7 @@ export default function ProfilePage({ params }: { params: { username: string } }
   useEffect(() => {
     // Aquí podrías cargar el estado real desde tu 
     async function fetchData() {
-      const data = await getUserByFilter({username:params.username});
+      const data = await getUserByFilter({username:decodedUsername});
       console.log(data,"User data");
       console.log(contextUser,"Context user");
       setUserData(data);
@@ -41,18 +51,30 @@ export default function ProfilePage({ params }: { params: { username: string } }
    useEffect(() => {
     // Aquí podrías cargar el estado real desde tu 
     async function fetchData() {
-      const res = await getFriendRequests(contextUser?.currentUser?._id || "");
+      const res = await getFriendRequests(String(contextUser?.currentUser?._id) || "");
       console.log(res,"User firnedddd reuqestasdasda data");
       //console.log(contextUser,"Context user");
-      setOutgoinFriendRequests(res?.data?.outgoing);
-      setIncomingFriendRequests(res?.data?.incoming || []);
+     
+      if(!res || !res.data || !res.data.outgoing || !res.data.incoming) return 
+         setFriendRequests([...res?.data.outgoing,...res?.data.incoming])
+      setOutgoinFriendRequests(res?.data.outgoing ?? []);
+      setIncomingFriendRequests(res?.data.incoming ?? []);
+
+      if(res.data.outgoing.some((friendrq:any)=>{
+
+        if(userData){
+          return friendrq.to._id == userData._id
+        }
+        return false
+      })){
+        setFriendRequestSent(true)
+      }
     }
     
     fetchData();
     // Por ejemplo, verificar si el usuario ya es amigo o si ya sigue al usuario
-  }, []);
+  }, [userData]);
 
-  const { username } = React.use(params ) 
 
   // Ejemplo de usuario simulado
   const user = {
@@ -136,7 +158,7 @@ export default function ProfilePage({ params }: { params: { username: string } }
                 console.log("Solicitud ya enviada");
               } else {
                 // Enviar solicitud
-                const res = await sendFriendRequest(contextUser?.currentUser?._id || "", userData._id);
+                const res = await sendFriendRequest(String(contextUser?.currentUser?._id) || "", userData._id);
                 
                 console.log(res,"Res de enviar solicitud de amistad");
 
@@ -176,41 +198,11 @@ export default function ProfilePage({ params }: { params: { username: string } }
       </div>
 
       {/* Tabs */}
-      <div className="mt-6 border-b border-gray-300 dark:border-gray-700 px-6 w-1/2 m-auto">
-        <div className="flex gap-6">
-          <button
-            className={`pb-2 text-sm md:text-base font-medium ${activeTab === "posts"
-                ? "text-blue-600 border-b-2 border-blue-600"
-                : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-              }`}
-            onClick={() => setActiveTab("posts")}
-          >
-            📰 Publicaciones
-          </button>
-          <button
-            className={`pb-2 text-sm md:text-base font-medium ${activeTab === "activity"
-                ? "text-blue-600 border-b-2 border-blue-600"
-                : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-              }`}
-            onClick={() => setActiveTab("activity")}
-          >
-            ⚡ Actividad
-          </button>
-         {
-          contextUser?.currentUser?._id === userData._id && (
-             <button
-            className={`pb-2 text-sm md:text-base font-medium ${activeTab === "requests"
-                ? "text-blue-600 border-b-2 border-blue-600"
-                : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-              }`}
-            onClick={() => setActiveTab("requests")}
-          >
-            👥 Solicitudes
-          </button>)
-         }
-        </div>
-      </div>
-
+      <ProfileTabsButtons
+        setActiveTab={setActiveTab}
+        activeTab={activeTab}
+        userData={userData}
+      ></ProfileTabsButtons>
       {/* Contenido de pestañas */}
       <div className="px-6 mt- w-1/2 m-auto">
         {
@@ -221,75 +213,22 @@ export default function ProfilePage({ params }: { params: { username: string } }
             ))}
           </div>
         ) : activeTab === "activity" ? (
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow text-gray-800 dark:text-gray-200">
-            <h2 className="text-lg font-semibold mb-3">Actividad reciente</h2>
-            <ul className="space-y-2 text-sm">
-              <li>💬 Comentó en una publicación hace 2 horas</li>
-              <li>❤️ Le gustó una publicación de @maria_dev</li>
-              <li>👥 Siguió a @techguy</li>
-            </ul>
-          </div>
+         <ProfileActivityTab></ProfileActivityTab> 
         )
-          : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow text-gray-800 dark:text-gray-200">
-            <h2 className="text-lg font-semibold mb-3">Solicitudes de amistad</h2>
-            {incomingfriendRequests.length === 0 ? (
-              <p className="text-sm text-gray-500">No tienes solicitudes pendientes.</p>
-            ) : (
-              <ul className="space-y-3">
-                {incomingfriendRequests.map((req) => (
-                  <li key={req?.from._id} className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={req.from.avatar} alt={req.from.username} className="w-10 h-10 rounded-full" />
-                      <div>
-                        <p className="font-medium">{req.from.username}</p>
-                        <p className="text-sm text-gray-500">@{req.username}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={async() => {
-                          setIsFriend(true);
-
-                            const res = await updateFriendRequestStatus(req?._id,"accepted");
-                            console.log("Accepted friend request",res);
-
-                            SocketContext.socket.current?.emit("accept-friend-request",{
-                              to:req?.from._id,
-                              from:contextUser?.currentUser?._id
-                            })
-
-                          /* setFriendRequests((prev) =>
-                            prev.filter((r) => r.id !== req.id)
-                          ); */
-                        }}
-                        className="px-3 py-1 bg-green-500 text-white rounded-md hover:bg-green-600 transition"
-                      >
-                        Aceptar
-                      </button>
-                      <button
-                        onClick={async () =>{
-
-                            await updateFriendRequestStatus(req?.id,"accepted");
-
-                         /*  setFriendRequests((prev) =>
-                            prev.filter((r) => r.id !== req.id)
-                          ) */
-                        }
-                        }
-                        className="px-3 py-1 bg-red-500 text-white rounded-md hover:bg-red-600 transition"
-                      >
-                        Rechazar
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-            )}
-
-          </div>
-          )
+        : activeTab === "friends" ? (
+          <ProfileTabs outgoing={outgoinfriendRequests} incoming={incomingfriendRequests} 
+          setOutgoinFriendRequests={setOutgoinFriendRequests} setIncomingFriendRequests={setIncomingFriendRequests}
+          activeTab={activeTab} setActiveTab={setActiveTab}></ProfileTabs>
+        )
+         : activeTab === "followers" ? (
+          <ProfileFollowersTab></ProfileFollowersTab>
+        )
+          : (<>
+          {/* <ProfileFriendsReqTab
+              incomingfriendRequests={incomingfriendRequests}
+              setIsFriend={setIsFriend}
+              
+            ></ProfileFriendsReqTab> */}</>)
         }
       </div>
     </div>

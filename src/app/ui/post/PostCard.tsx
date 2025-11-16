@@ -4,12 +4,14 @@ import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useUser } from "@/app/context/UserContext";
 import { useSocket } from "@/app/context/SocketContext";
-import { likePost as likePostAction,deletePost as deletePostAction } from "@/app/actions/posts";
+import { likePost as likePostAction,deletePost as deletePostAction,addCommentToPost } from "@/app/actions/posts";
 import { followUser } from "@/app/actions/users";
 import { usePostsStore } from "@/app/store/postStore";
+import CommentsList from "./PostCommentList";
+
 export default function PostCard({ post }: { post: any }) {
 
-  const {deletePost,likePost,editPost} = usePostsStore()
+  const {deletePost,likePost,editPost,posts} = usePostsStore()
   const [showPopup, setShowPopup] = useState(false);
   const [animateLike, setAnimateLike] = useState(false);
   const [showComments, setShowComments] = useState(false);
@@ -48,7 +50,7 @@ export default function PostCard({ post }: { post: any }) {
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [posts]);
 
   // Manejar "Me gusta"
   const handleLike = async () => {
@@ -241,88 +243,43 @@ export default function PostCard({ post }: { post: any }) {
           onClick={() => setShowComments((prev) => !prev)}
           className="hover:text-blue-500 transition"
         >
-          💬 Comentarios ({comments.length})
+          💬 Comentarios ({post.totalComments})
         </button>
 
         <button className="hover:text-blue-500 transition">↗️ Compartir</button>
       </div>
 
       {/* Sección de comentarios */}
-      <CommentsList c={post.comments}  showComments={showComments}></CommentsList>
+      <CommentsList c={post.comments}  post={post} showComments={showComments}></CommentsList>
     </div>
   );
 }
 
 
 
-const CommentsList = ({c,showComments}:{c:any[],showComments:boolean})=>{
 
-    const [comments, setComments] = useState(c || []);
-
-    const [commentText, setCommentText] = useState("");
-
-    // Manejar nuevo comentario
-  const handleAddComment = () => {
-    if (!commentText.trim()) return;
-    setComments((prev: any) => [
-      ...prev,
-      { id: Date.now(), user: "Tú", text: commentText },
-    ]);
-    setCommentText("");
-  };
+const PostActions = ({handleLike,liked,setShowComments,totalComments,likes,animateLike})=>{
 
 
-  return (<>
-  {showComments && (
-        <div className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-3">
-          <div className="flex items-start gap-2">
-            <img
-              src="https://i.pravatar.cc/40?img=5"
-              alt="Tu avatar"
-              className="w-8 h-8 rounded-full"
-            />
-            <div className="flex-1 relative">
-              <textarea
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Escribe un comentario... 😊"
-                className="w-full resize-none p-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none dark:bg-gray-800 dark:text-white"
-                rows={1}
-              />
-              <button
-                type="button"
-                className="absolute right-2 bottom-2 text-xl"
-                onClick={() => setCommentText(commentText + "😊")}
-              >
-                😀
-              </button>
-            </div>
-            <button
-              onClick={handleAddComment}
-              className="px-3 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
-            >
-              Enviar
-            </button>
-          </div>
+  return ( <div className="flex justify-between text-gray-500 mt-4 text-sm">
+        <button
+          onClick={handleLike}
+          className={`flex items-center gap-1 transition transform ${
+            animateLike ? "scale-125" : "scale-100"
+          } ${liked ? "text-red-500" : "hover:text-blue-500"}`}
+        >
+          {liked ? "❤️" : "👍"} {liked ? "Te gusta" : "Me gusta"}
+        </button>
+        {likes} likes
 
-          <div className="mt-3 space-y-2">
-            {comments.map((c: any) => (
-              <div
-                key={c.id}
-                className="flex items-start gap-2 text-gray-800 dark:text-gray-200"
-              >
-                <img
-                  src={`https://i.pravatar.cc/40?u=${c.user}`}
-                  alt={c.user}
-                  className="w-8 h-8 rounded-full"
-                />
-                <div className="bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-lg">
-                  <p className="text-sm font-semibold">{c.user}</p>
-                  <p className="text-sm">{c.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}</>) 
+        <button
+          onClick={() => setShowComments((prev:any) => !prev)}
+          className="hover:text-blue-500 transition"
+        >
+          💬 Comentarios ({totalComments})
+        </button>
+
+        <button className="hover:text-blue-500 transition">↗️ Compartir</button>
+      </div>
+)
 }

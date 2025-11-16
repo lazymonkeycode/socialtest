@@ -10,6 +10,26 @@ import { PayloadUser } from "../types/users";
 
 
 
+
+
+
+export async function getUserRooms(userId:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:userId})
+    
+    const rooms = await userServicie.getUserRooms()
+
+    return {
+      data:rooms
+    }
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
+
+
 export async function getConnectedFriends(userId:string)  {
  
   try {
@@ -17,6 +37,21 @@ export async function getConnectedFriends(userId:string)  {
     
     const friendRequest = await userServicie.getConnectedFriends()
 
+    return {data:friendRequest}
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
+
+export async function getDisconnectedFriends(userId:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:userId})
+    
+    const friendRequest = await userServicie.getDisconnectedFriends()
+
+    console.log(friendRequest,"disconnected friends")
     return {
       data:friendRequest
     }
@@ -26,6 +61,22 @@ export async function getConnectedFriends(userId:string)  {
     
 }
 
+
+export async function isFollower(userId:string,targetId:string)  {
+ 
+  try {
+    const userServicie = new UserService({_id:userId})
+    
+    const friendRequest = await userServicie.isFollower(targetId)
+
+    return {
+      data:friendRequest
+    }
+  } catch (error) {
+    console.log(error,"Error sending friend request")
+  }
+    
+}
 
 
 export async function getFriendRequests(userId:string)  {
@@ -69,13 +120,13 @@ export async function getNotifications(userId:string) {
   try {
 
     console.log("Fetching notifications for user:", userId);
-    const userServicie = new UserService({_id:userId})
+    const userService = new UserService({_id:userId})
 
-    const notificaciones = await userServicie.getNotifications(undefined)
+    const notifications = await userService.getNotifications(undefined)
 
-    console.log(notificaciones)
+    console.log(notifications)
     return { message: 'User followed successfully',
-      data:notificaciones
+      data:notifications
      }
 
   } catch (error) {

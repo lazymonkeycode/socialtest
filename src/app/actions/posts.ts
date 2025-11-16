@@ -2,9 +2,106 @@
 import { CreatePostFormSchema,FormState } from "@/lib/validations/posts"
 import pb from "@/database/pockebase"
 import { connectDB } from '@/lib/database/mongo'
-
+import CommentService from "../service/Comment"
 import PostService from "../service/Post"
 await connectDB()
+
+
+export async function addCommentToPost(
+  postId:string,comment:any
+) {
+    
+    try {
+        
+       
+      const postService = new PostService({_id:postId})
+
+      const _comment = postService.addComment(comment)
+
+      return _comment
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
+
+export async function getCommentReplies(
+  
+  commentId:string
+) {
+    
+    try {
+        
+       
+      const commentService = new CommentService({_id:commentId})
+
+      const _comment = commentService.getCommentReplies()
+
+      return _comment
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+export async function addCommentReply(
+  postId:string,
+  commentId:string,userId:string,comment:any
+) {
+    
+    try {
+        
+       
+      const commentService = new CommentService({user:userId,body:comment})
+
+      const _comment =await commentService.addReply(commentId,postId)
+
+      return {reply:_comment,postAuthor:"asdasd"}
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
+
+export async function getPostsComments(postId:string,
+  filter:{title:string,date:Date,}
+  ,page:number
+  ,limit:number
+  ,order:string
+) {
+    
+    try {
+        
+       
+      const postService = new PostService({_id:postId})
+
+      const comments = postService.getPostComments()
+
+      return comments
+    } catch (error) {
+        console.log(error)
+
+        return {
+            error
+        }
+    }
+    
+}
+
+
 
 
 

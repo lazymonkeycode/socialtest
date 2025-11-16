@@ -14,6 +14,8 @@ import { usePostsStore } from '../store/postStore';
 import { SocketContextType } from '../types/socket';
 import { User } from '../types/users';
 import { useNotificationsStore } from '../store/notificationStore';
+import { addCommentToPost } from '../actions/posts';
+import { useUserStore } from '../store/userStore';
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
@@ -25,15 +27,16 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
   //const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
   
   const userContext = useUser()
-
+  const {addMessageToRoom} = useUserStore()
   
   const [onlineUsers, setOnlineUsers] = useState<User[] >([]);
     const [onlineFriends, setOnlineFriends] = useState<User[] >([]);
+    const [offlineFriends, setOfflineFriends] = useState<User[] >([]);
 
-
+  const [online,setOnline]  =  useState<boolean >(false);
   const socket = useRef<Socket|null>(null)
   const {addNotification,setNotifications,notifications}= useNotificationsStore()
-  const {addPost}= usePostsStore()
+  const {addPost,addComment}= usePostsStore()
 
   useEffect(() => {
 
@@ -41,6 +44,21 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
     //console.log(userContext)
     
     if(userContext?.currentUser && userContext.token ){
+
+      socketService.onConnectionError =()=> {
+        
+        setOnline(false)
+        console.log("asdkjahsdkjjashdkjasdasd")
+
+      }
+
+       socketService.onConnectionSuccess =()=> {
+        
+        setOnline(true)
+        console.log("asdkjahsdkjjashdkjasdasd")
+
+      }
+
        socketService.connect(userContext?.token ? userContext.token : "")  
     
        socket.current= socketService.getSocket() 
@@ -68,6 +86,15 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
     socketService.on("friend-connected",(data)=>{
 
         console.log(data,"datos del amigooooo !!!!! socket connecado")
+
+        setOfflineFriends(prev=>{
+
+          const friends = prev.filter((f)=>{
+            return f._id !==data._id
+          })
+
+          return friends
+         })
         
         setOnlineFriends([data,...onlineFriends])
 
@@ -77,21 +104,55 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
 
         console.log(data,"datos del socket connecado")
 
-        
-        setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
+         setOnlineFriends(prev=>{
+
+          const friends = prev.filter((f)=>{
+            return f._id !==data._id
+          })
+
+          return friends
+         })
+                 setOfflineFriends([data,...onlineFriends])
+
+       // setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
 
 
     })
 
+
+        
+   socketService.on("new-user-message",(data)=>{
+
+        //console.log(data,"nuevooo post agregado pro tu amigoooo")
+    console.log("asdalisdaksd")
+        
+      addMessageToRoom(data.roomId,data.message)
+      /*    addNotification(data.notification)
+        
+         addComment(data.postId,data.comment) */
+
+    })
+       
+    socketService.on("new-post-comment-notification",(data)=>{
+
+        console.log(data,"nuevooo post agregado pro tu amigoooo")
+
+        
+         addNotification(data.notification)
+        
+         addComment(data.postId,data.comment)
+
+    })
     
     socketService.on("new-post-notification",(data)=>{
 
         console.log(data,"nuevooo post agregado pro tu amigoooo")
 
         
-         setNotifications([data,...notifications])
+         addNotification(data.notification)
         
          addPost(data.post)
+
 
     })
    
@@ -101,11 +162,13 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
         console.log(data,"someone is follow you")
 
         
-         setNotifications([data,...notifications])
+         addNotification(data)
 
 
     })
     }
+
+  
 
     
     // Calcular no leídas cuando cambian las notificaciones
@@ -214,7 +277,9 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
         socket,
         onlineFriends,
         setOnlineFriends,
-     
+        setOfflineFriends,
+        offlineFriends,
+        online
       }}
     >
       {children}

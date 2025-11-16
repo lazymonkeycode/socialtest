@@ -4,28 +4,19 @@
 import pb from "../../database/pockebase";
 import { cookies } from "next/headers";
 import { decrypt } from "../../lib/session";
+import Message from "@/lib/database/schemas/message";
 import MessagesService from "../service/Messages";
 //import FriendRequestService from "../service/FriendRequest";
+import mongoose from "mongoose";
 
-export async function sendMessage(requestId:string,status:"accepted" | "rejected")  {
- 
-  try {
-    /* console.log("Updating friend request status:", requestId, status);
-    const friendReqService = new FriendRequestService({_id:requestId})
-    const friendRequest = await friendReqService.updateFriendRequestStatus(status)
-    return {
-      data:friendRequest
-    } */
-  } catch (error) {
-    console.log(error,"Error updating friend request status")
-  }
-
-}
 
 
 
 export async function getRoomMessages(roomId:string)  {
  
+
+  console.log(mongoose.modelNames())
+
   try {
      console.log(" messages status:",roomId);
     const messageService = new MessagesService({})
@@ -39,6 +30,33 @@ export async function getRoomMessages(roomId:string)  {
 
 }
 
+
+export async function sendMessage(roomId:string,formData: FormData)  {
+ 
+  const type = String(formData.get("type"));
+  const text =  String(formData.get("body"));
+  const file =  formData.get("file") as File ;
+  const from =  String(formData.get("from"));
+  const to =  String(formData.get("to"));
+
+
+  console.log(mongoose.modelNames())
+
+  console.log(text,"asdasldijkasd123")
+  try {
+     console.log(" messages status:",roomId);
+    const messageService = new MessagesService({
+      type,body:text,to,from,file
+    })
+    const messages = await messageService.create(roomId)
+    return {
+      data:messages
+    } 
+  } catch (error) {
+    console.log(error,"Error updating friend request status")
+  }
+
+}
 
 /* 
 export async function getUserMessages(userId:string)  {

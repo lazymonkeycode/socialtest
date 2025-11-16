@@ -4,6 +4,19 @@ import { useUser } from '@/app/context/UserContext'
 import { login } from '@/app/actions/auth'
 import { useActionState } from 'react'
 
+
+type UserError = {
+  email?: string[]
+  password?: string[]
+  server?: string[]
+}
+
+type State = {
+  errors: Partial<UserError>
+  message?: string
+}
+
+
 export default function SignInForm() {
   const { setUser } = useUser() as any
 
@@ -15,14 +28,14 @@ export default function SignInForm() {
       
       const res = await login(prevState, formData)
 
-
-      if (!res.errors) {
+      console.log("chango");
+      if (res?.data) {
         setUser({
-          username: res.username,
-          email: res.email,
-          id: res.id,
-          role: res.role
-        },res.token)
+          username: res?.data.username,
+          email: res?.data.email,
+          id: res?.data._id,
+          role: res?.data.role
+        },res?.token)
         // opcional: redirigir
          window.location.href = '/'
       
@@ -30,7 +43,7 @@ export default function SignInForm() {
 
       return res
     },
-    null
+    {errors:{}}
   )
 
   return (
@@ -55,9 +68,9 @@ export default function SignInForm() {
             type="email"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {state?.errors?.email && (
-            <p className="mt-1 text-sm text-red-600">{state.errors.email}</p>
-          )}
+          {Array.isArray((state?.errors as any)?.email) && (
+              <p className="mt-1 text-sm text-red-600">{(state?.errors as any).email.join(', ')}</p>
+            )}
         </div>
 
         {/* Password */}
@@ -72,13 +85,13 @@ export default function SignInForm() {
             placeholder="••••••••"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {state?.errors?.password && (
-            <ul className="mt-2 text-sm text-red-600 list-disc list-inside">
-              {state.errors.password.map((error: string) => (
-                <li key={error}>- {error}</li>
-              ))}
-            </ul>
-          )}
+          {Array.isArray((state?.errors as Partial<UserError>)?.password) && (
+              <ul className="mt-2 text-sm text-red-600 list-disc list-inside">
+                {((state?.errors as Partial<UserError>)?.password || []).map((error: string) => (
+                  <li key={error}>- {error}</li>
+                ))}
+              </ul>
+            )}
         </div>
 
         {/* Submit */}

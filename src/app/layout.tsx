@@ -28,8 +28,8 @@ export default async function RootLayout({
   const user = await getUser()
   const token = await getToken()
   //const followers = await getFollowers(String(user?._id))
- // console.log(token,"tkennnnnnnnnnnnnnnnnnnnnnnnnnnn")
- // console.log(user,"userrrrrrrrrrrrrrrrrrrrrrrrrr")
+  // console.log(token,"tkennnnnnnnnnnnnnnnnnnnnnnnnnnn")
+  // console.log(user,"userrrrrrrrrrrrrrrrrrrrrrrrrr")
   //console.log(user,"desde rooot")
   return (
     <html lang="en">

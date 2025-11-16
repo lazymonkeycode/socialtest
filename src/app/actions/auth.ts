@@ -39,12 +39,15 @@ export async function login(state: FormState, formData: FormData) {
     if(!user) return 
 
     // 3️⃣ Crear sesión (ej. guardada en cookie)
-    await createSession({
+    const token = await createSession({
       ...user,
      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días expiresAt:
     })
 
-    return user
+    return {
+      data:user,
+      token
+    }
     // 4️⃣ Redirigir al dashboard
 
   } catch (error: any) {

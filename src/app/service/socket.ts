@@ -8,6 +8,11 @@ const SOCKET_URL = /* process.env.REACT_APP_SOCKET_URL || */ 'ws://localhost:400
 class SocketService {
   private socket: Socket | null = null;
 
+  onConnectionError:any
+
+  onConnectionSuccess:any
+  
+  
   connect(token:string): void {
 
 
@@ -15,7 +20,7 @@ class SocketService {
     if (!this.socket || !this.socket.connected) {
       console.log('Attempting to connect to WebSocket server...');
       this.socket = io(SOCKET_URL,{
-        reconnectionAttempts: 3,
+        reconnectionAttempts: 2,
         reconnectionDelay: 3000,
         transports: ['websocket'], // Prefer WebSocket
          auth: {
@@ -25,7 +30,9 @@ class SocketService {
 
       this.socket.on('connect', () => {
         console.log('Socket connected!!!!!!!!!!!!!!!!!!!!!!:', this.socket?.id);
-        
+         if(this.onConnectionSuccess){
+          this.onConnectionSuccess()
+        }
         
       }); 
 
@@ -34,6 +41,9 @@ class SocketService {
       });
 
       this.socket.on('connect_error', (error) => {
+        if(this.onConnectionError){
+          this.onConnectionError()
+        }
         console.error('Socket connection error:', error);
       });
  

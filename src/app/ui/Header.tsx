@@ -60,7 +60,7 @@ export function Header() {
               <User className="w-5 h-5 text-gray-700" />
             </div>
             <span className="hidden sm:block text-gray-800 font-medium">
-              {displayName}
+              {displayName} {SocketContext.online ? "on" : "off"}
             </span>
           </button>
 

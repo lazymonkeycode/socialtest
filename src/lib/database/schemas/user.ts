@@ -1,12 +1,13 @@
 import mongoose from 'mongoose'
 
 import bcrypt from 'bcrypt'
+import { string } from 'zod'
 
 
 
 const userSchema = new mongoose.Schema({
 
-    isConnected: Boolean,
+ 
     username:{
         type:String,
         unique:true,
@@ -75,20 +76,83 @@ const userSchema = new mongoose.Schema({
         lastReadAt: { type: Date, default: null },
       }],
     password: { type: String, required: true },
-    number: String,
-    address: String,
-    city: String,
-    state: String,
-    zip: String,
-    country: String,
-    isAdmin: Boolean,
-    isActive: Boolean,
-    isDeleted: Boolean,
-    isBanned: Boolean,
-    isVerified: Boolean,
-    isEmailVerified: Boolean,
-    isPhoneVerified: Boolean,
-    isGoogle: Boolean,
+    
+    titles:[
+        {
+            name:String,
+            
+        }
+    ],
+    biography:{
+        type:string,
+        default:"Hola me llamo pepe pecas y tengo "
+    },
+    isOnline:{
+        type:Boolean,
+        default:false
+    },
+isConnected:{
+        type:Boolean,
+        default:false
+    },
+    isAdmin:{
+        type:Boolean,
+        default:false
+    },
+    isActive: {
+        type:Boolean,
+        default:false
+    },
+    isDeleted:{
+        type:Boolean,
+        default:false
+    },
+    isBanned: {
+        type:Boolean,
+        default:false
+    },
+    isVerified:{
+        type:Boolean,
+        default:false
+    },
+    isEmailVerified:{
+        type:Boolean,
+        default:false
+    },
+    isPhoneVerified: {
+        type:Boolean,
+        default:false
+    },
+    isGoogle: {
+        type:Boolean,
+        default:false
+    },
+
+    number: {
+        type:Number,
+        
+    },
+    address: {
+        type:String,
+        default:"pepepecas 2334"
+    },
+    city: {
+        type:String,
+        default:"bahia blanca "
+    },
+    state:{
+        type:String ,
+        default:"Bs As"
+    },
+    zip: {
+        type:String,
+        default:2170
+    },
+    country:{
+        type:String,
+        default:"Argentina"
+    },
+    
     isFacebook: Boolean,
     
 },
@@ -100,7 +164,7 @@ const userSchema = new mongoose.Schema({
 
  userSchema.pre('save', async function (next) {
 
-    console.log("asdujkhnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnndakjsdaksjdhaksjdhaskjdhask")
+  //  console.log("asdujkhnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnndakjsdaksjdhaksjdhaskjdhask")
     if (!this.isModified('password')) return next()
         if(this.password.length > 20){
             return next()

@@ -24,6 +24,20 @@ class UserService implements UserServiceInterface {
     }
     
 
+     async getUserRooms() {
+            
+            
+             const rooms = await User.findById(this._id)
+             .populate({path:"rooms",options:{
+                limit:20,
+                   
+             }}).lean()
+             
+
+            return  JSON.parse(JSON.stringify(rooms)); 
+    
+        }
+
     async sendFriendRequest(to:string):Promise<UserDef> {
         // Lógica de registro de usuario
        
@@ -48,26 +62,59 @@ class UserService implements UserServiceInterface {
         
         await newFriendRequest.save();
 
-     /*    existingUser.friendRequests.push(newFriendRequest._id);
+        existingUser.friendRequests.push(newFriendRequest._id);
         toUser.friendRequests.push(newFriendRequest._id);
         await existingUser.save();
         await toUser.save();
-         */
+         
+
+         const notification = new Notification({
+                title:`you got a new friend request `,
+                body:`${existingUser.username} sent you a friend request `,
+                type:"follow",
+                link:`/user/${existingUser.username}`,
+                
+            })
+            await notification.save()
+
+         return  JSON.parse(JSON.stringify({
+            friendRequest:newFriendRequest,
+            notificationId:notification._id
+        })); 
 
 
-         return  JSON.parse(JSON.stringify(newFriendRequest)); 
+    }
+    
 
-
-    }  
 
      async getConnectedFriends():Promise<UserDef> {
         // Lógica de registro de usuario
        
         
-        const friends  = await User.findById(this._id )
+        const friends  = await User.findById(this._id)
         .populate({path:'friends',select:'_id username avatar online' ,match:{isConnected:true}} );
         
 
+
+        
+        if (!friends) {
+            throw new Error('this user doenst exists ');
+        }
+
+
+         return  JSON.parse(JSON.stringify(friends.friends )); 
+
+
+    }  
+
+      async getDisconnectedFriends():Promise<UserDef> {
+        // Lógica de registro de usuario
+       
+        
+        const friends  = await User.findById(this._id )
+        .populate({path:'friends',select:'_id username avatar online' ,match:{isConnected:false}} );
+        
+        console.log(friends,"no conectados")
 
         
         if (!friends) {
@@ -80,8 +127,20 @@ class UserService implements UserServiceInterface {
 
     }  
 
+    
+    async isFollower(targetId:string):Promise<boolean> {
+        // Lógica de registro de usuario
+       
+        
+       const user = await User.findOne({_id:this._id})
 
-    async getFriendRequests():Promise<UserDef> {
+         return  user 
+
+
+    }  
+
+
+    async getFriendRequests():Promise<{outgoing:any[],incoming:any[]}> {
         // Lógica de registro de usuario
        
         
