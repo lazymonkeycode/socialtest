@@ -12,7 +12,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import { getFollowers } from "./actions/users";
 import { Header } from "./ui/Header";
 
-import FriendsList from "./ui/FriendsList";
+import FriendsList from "./ui/friends/FriendsList";
+import CallController from "./ui/calls/CallController";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -44,6 +45,7 @@ export default async function RootLayout({
           <SocketContextProvider>
              {user && <Header></Header>}
             {children}
+            <CallController></CallController>
             <FriendsList></FriendsList>
           </SocketContextProvider>
         </UserProvider>

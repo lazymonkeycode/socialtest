@@ -51,6 +51,7 @@ const MessageItem = ({ msg }: { msg: any }) => {
        src={(() => {
        /*  const url = URL.createObjectURL(msg.file)
         if(url) return url */
+       // console.log(msg.file.data.data)
       const byteArray = new Uint8Array(msg.file.data.data); 
       const blob = new Blob([byteArray], { type: msg.file.contentType });
       return URL.createObjectURL(blob);

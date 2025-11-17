@@ -36,7 +36,7 @@ class RoomService {
   }
 
   async getRoomByFilter(filter: any) {
-    const room = await Room.findOne({
+    let room = await Room.findOne({
       users: { $all: [filter.user1, filter.user2] },
     }).populate({
       path: "messages",
@@ -49,6 +49,8 @@ class RoomService {
         sort: "-createdAt",
       },
     });
+
+   
 
     return room ? JSON.parse(JSON.stringify(room)) : null;
   }

@@ -92,7 +92,7 @@ class UserService implements UserServiceInterface {
        
         
         const friends  = await User.findById(this._id)
-        .populate({path:'friends',select:'_id username avatar online' ,match:{isConnected:true}} );
+        .populate({path:'friends',select:'_id username avatar online isConnected' ,match:{isConnected:true}} );
         
 
 
@@ -112,7 +112,7 @@ class UserService implements UserServiceInterface {
        
         
         const friends  = await User.findById(this._id )
-        .populate({path:'friends',select:'_id username avatar online' ,match:{isConnected:false}} );
+        .populate({path:'friends',select:'_id username avatar online isConnected' ,match:{isConnected:false}} );
         
         console.log(friends,"no conectados")
 

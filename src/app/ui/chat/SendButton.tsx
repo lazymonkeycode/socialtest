@@ -126,6 +126,7 @@ const SendButton = ({
       }
     };
 
+    
     if (videoPreviewURL) {
       fetch(videoPreviewURL)
         .then((r) => r.blob())
@@ -165,6 +166,8 @@ const SendButton = ({
         receiver: receiverId,
         roomId
       };
+
+      console.log(msg)
       emitIfAvailable(msg);
        //((p) => [...p, a]);
       setMessage("");

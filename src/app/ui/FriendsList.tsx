@@ -10,6 +10,7 @@ import { getUserRooms } from "../actions/users";
 import { getChatRoom, createRoom } from "../actions/rooms";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useRoomStore } from "../store/roomStore";
+import CallController from "./calls/CallController";
 const mockFriends = [
   { id: 1, name: "Ana", online: true },
   { id: 2, name: "Carlos", online: true },
@@ -77,7 +78,7 @@ export default function FloatingChat() {
       }
 
       if (responseOffline && "data" in responseOffline) {
-        console.log(responseOffline.data, "online friends from action",);
+        console.log(responseOffline.data, "offline friends from action",);
         const onlineFrnds = responseOffline.data as any;
         SocketContext?.setOnlineFriends(onlineFrnds?.friends || []);
       }
@@ -92,11 +93,7 @@ export default function FloatingChat() {
    * @returns
    */
 
-  const fetchRoomMessages = async (
-    roomId: string,
-    friendId: string,
-    userId: string
-  ) => {};
+
 
   const handleOpenChat = async (friend: any) => {
     
@@ -122,7 +119,9 @@ export default function FloatingChat() {
       userId: UserContext?.currentUser._id,
       friendId: friend._id,
     });
-    console.log(res,"dataaaaaaaaaaa")
+   
+
+    
     if(res.data){
        room = res.data;
         addRoom(room);
@@ -161,9 +160,9 @@ export default function FloatingChat() {
 
   if (SocketContext === undefined) {
     return null;
-  }
+  } 
 
-  if ((
+/*   if ((
     !SocketContext.onlineFriends ||
     SocketContext.onlineFriends.length === 0) && 
     (
@@ -171,7 +170,7 @@ export default function FloatingChat() {
     SocketContext.offlineFriends.length === 0)
   ) {
     return null;
-  }
+  } */
 
   const renderFriend = (friend: Friend, disabled = false) => {
     const timeAgo = friend.isConnected
@@ -272,7 +271,7 @@ export default function FloatingChat() {
           onClick={() => setShowFriends(!showFriends)}
           className="bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-blue-700"
         >
-          💬 {SocketContext.onlineFriends.length} conectados
+          💬 {SocketContext.offlineFriends.length} conectados
         </button>
       </div>
 
@@ -292,6 +291,9 @@ export default function FloatingChat() {
           ></ChatInput>
         ))}
       </div>
+  <CallController></CallController>
+
     </>
+
   );
 }

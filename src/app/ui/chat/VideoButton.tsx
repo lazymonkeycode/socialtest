@@ -19,11 +19,14 @@ const VideoButton = ({
   setRecordingVideo: (b: boolean) => void;
 }) => {
   const toggleVideoRecording = async () => {
+
     if (!recordingVideo) {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       setVideoStream(stream);
+      
       const recorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
+      
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -35,11 +38,21 @@ const VideoButton = ({
         setVideoStream(null);
       };
 
-      if (videoRef.current) {
+    /*   if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.play();
-      }
+      } */
 
+if (videoRef.current) {
+  videoRef.current.srcObject = stream;
+  videoRef.current.muted = true;        // Necesario para autoplay
+  videoRef.current.playsInline = true;  // Necesario en móviles
+
+  // Espera a que el video cargue la metadata
+  videoRef.current.onloadedmetadata = () => {
+    videoRef.current?.play().catch(() => {});
+  };
+}
       recorder.start();
       setRecordingVideo(true);
     } else {

@@ -1,182 +1,146 @@
-"use client"
-import React, { createContext, useState,useRef, useContext, ReactNode, useEffect } from 'react';
-/* import { Notification } from '../types'; // Asegúrate que la ruta a types/index.ts es correcta
-import { v4 as uuidv4 } from 'uuid'; // Para generar IDs únicos para las notificaciones
-import socketService from '../services/socketService'; // Importar socketService
-import { useSelector } from 'react-redux';
-import { RootState } from '../store/index';
-import api from '../services/api' */
-import { useUser } from './UserContext';
-import io, { Socket } from 'socket.io-client';
+"use client";
+import React, {
+  createContext,
+  useState,
+  useRef,
+  useContext,
+  ReactNode,
+  useEffect,
+} from "react";
+import { useUser } from "./UserContext";
+import io, { Socket } from "socket.io-client";
 
-import socketService from '../service/socket';
-import { usePostsStore } from '../store/postStore';
-import { SocketContextType } from '../types/socket';
-import { User } from '../types/users';
-import { useNotificationsStore } from '../store/notificationStore';
-import { addCommentToPost } from '../actions/posts';
-import { useUserStore } from '../store/userStore';
+import socketService from "../service/socket";
+import { usePostsStore } from "../store/postStore";
+import { SocketContextType } from "../types/socket";
+import { User } from "../types/users";
+import { useNotificationsStore } from "../store/notificationStore";
+import { addCommentToPost } from "../actions/posts";
+import { useUserStore } from "../store/userStore";
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
-export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-
+export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   //const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const [unreadCount, setUnreadCount] = useState<number>(0);
   //const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
-  
-  const userContext = useUser()
-  const {addMessageToRoom} = useUserStore()
-  
-  const [onlineUsers, setOnlineUsers] = useState<User[] >([]);
-    const [onlineFriends, setOnlineFriends] = useState<User[] >([]);
-    const [offlineFriends, setOfflineFriends] = useState<User[] >([]);
 
-  const [online,setOnline]  =  useState<boolean >(false);
-  const socket = useRef<Socket|null>(null)
-  const {addNotification,setNotifications,notifications}= useNotificationsStore()
-  const {addPost,addComment}= usePostsStore()
+  const userContext = useUser();
+  const { addMessageToRoom } = useUserStore();
+
+  const [onlineUsers, setOnlineUsers] = useState<User[]>([]);
+  const [onlineFriends, setOnlineFriends] = useState<any[]>([]);
+  const [offlineFriends, setOfflineFriends] = useState<any[]>([]);
+
+  const [online, setOnline] = useState<boolean>(false);
+  const socket = useRef<Socket | null>(null);
+  const { addNotification, setNotifications, notifications } =
+    useNotificationsStore();
+  const { addPost, addComment } = usePostsStore();
 
   useEffect(() => {
-
     //console.log(userContext,"asdasudjhasd")
     //console.log(userContext)
-    
-    if(userContext?.currentUser && userContext.token ){
 
-      socketService.onConnectionError =()=> {
-        
-        setOnline(false)
-        console.log("asdkjahsdkjjashdkjasdasd")
+    if (userContext?.currentUser && userContext.token) {
+      socketService.onConnectionError = () => {
+        setOnline(false);
+        console.log("asdkjahsdkjjashdkjasdasd");
+      };
 
-      }
+      socketService.onConnectionSuccess = () => {
+        setOnline(true);
+        console.log("asdkjahsdkjjashdkjasdasd");
+      };
 
-       socketService.onConnectionSuccess =()=> {
-        
-        setOnline(true)
-        console.log("asdkjahsdkjjashdkjasdasd")
+      socketService.connect(userContext?.token ? userContext.token : "");
 
-      }
+      socket.current = socketService.getSocket();
 
-       socketService.connect(userContext?.token ? userContext.token : "")  
-    
-       socket.current= socketService.getSocket() 
+      socketService.on("user-connected", (data) => {
+        console.log(data, "datos del socket connecado");
 
-    socketService.on("user-connected",(data)=>{
+        setOnlineUsers([data, ...onlineUsers]);
+      });
 
-        console.log(data,"datos del socket connecado")
+      socketService.on("liked-post-notification", (data) => {
+        console.log(data, "datos del amigooooo !!!!! socket connecado");
 
-        
-        setOnlineUsers([data,...onlineUsers])
-        
-
-    })
-
-
-    socketService.on("liked-post-notification",(data)=>{
-
-        console.log(data,"datos del amigooooo !!!!! socket connecado")
-        
-        addNotification(data)
+        addNotification(data);
         //setOnlineFriends([data,...onlineFriends])
+      });
 
-    })
+      socketService.on("friend-connected", (data) => {
+        console.log(data, "datos del amigooooo !!!!! socket connecado");
 
-    socketService.on("friend-connected",(data)=>{
+        setOfflineFriends((prev) => {
+          const friends = prev.filter((f) => {
+            return f._id !== data._id;
+          });
 
-        console.log(data,"datos del amigooooo !!!!! socket connecado")
+          return friends;
+        });
 
-        setOfflineFriends(prev=>{
+        setOnlineFriends([data, ...onlineFriends]);
+      });
 
-          const friends = prev.filter((f)=>{
-            return f._id !==data._id
-          })
+      socketService.on("friend-disconnected", (data) => {
+        console.log(data, "datos del socket connecado");
 
-          return friends
-         })
-        
-        setOnlineFriends([data,...onlineFriends])
+        setOnlineFriends((prev) => {
+          const friends = prev.filter((f) => {
+            return f._id !== data._id;
+          });
 
-    })
+          return friends;
+        });
+        setOfflineFriends([data, ...onlineFriends]);
 
-    socketService.on("friend-disconnected",(data)=>{
+        // setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
+      });
 
-        console.log(data,"datos del socket connecado")
-
-         setOnlineFriends(prev=>{
-
-          const friends = prev.filter((f)=>{
-            return f._id !==data._id
-          })
-
-          return friends
-         })
-                 setOfflineFriends([data,...onlineFriends])
-
-       // setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
-
-
-    })
-
-
-        
-   socketService.on("new-user-message",(data)=>{
-
+      socketService.on("new-user-message", (data) => {
         //console.log(data,"nuevooo post agregado pro tu amigoooo")
-    console.log("asdalisdaksd")
-        
-      addMessageToRoom(data.roomId,data.message)
-      /*    addNotification(data.notification)
+        console.log("asdalisdaksd");
+
+        addMessageToRoom(data.roomId, data.message);
+        /*    addNotification(data.notification)
         
          addComment(data.postId,data.comment) */
+      });
 
-    })
-       
-    socketService.on("new-post-comment-notification",(data)=>{
+      socketService.on("new-post-comment-notification", (data) => {
+        console.log(data, "nuevooo post agregado pro tu amigoooo");
 
-        console.log(data,"nuevooo post agregado pro tu amigoooo")
+        addNotification(data.notification);
 
-        
-         addNotification(data.notification)
-        
-         addComment(data.postId,data.comment)
+        addComment(data.postId, data.comment);
+      });
 
-    })
-    
-    socketService.on("new-post-notification",(data)=>{
+      socketService.on("new-post-notification", (data) => {
+        console.log(data, "nuevooo post agregado pro tu amigoooo");
 
-        console.log(data,"nuevooo post agregado pro tu amigoooo")
+        addNotification(data.notification);
 
-        
-         addNotification(data.notification)
-        
-         addPost(data.post)
+        addPost(data.post);
+      });
 
+      socketService.on("follow", (data) => {
+        console.log(data, "someone is follow you");
 
-    })
-   
-
-    socketService.on("follow",(data)=>{
-
-        console.log(data,"someone is follow you")
-
-        
-         addNotification(data)
-
-
-    })
+        addNotification(data);
+      });
     }
 
-  
-
-    
     // Calcular no leídas cuando cambian las notificaciones
-   /*  const count = notifications.filter(n => !n.read).length;
+    /*  const count = notifications.filter(n => !n.read).length;
     setUnreadCount(count); */
   }, []);
 
- /*  const addNotification = (notificationData: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
+  /*  const addNotification = (notificationData: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
     const newNotification: Notification = {
       ...notificationData,
       id: uuidv4(),
@@ -206,9 +170,7 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
   };
  */
   useEffect(() => {
-
-
-   /*  async function _fetchNotifications() {
+    /*  async function _fetchNotifications() {
       if(user?.role){
 
       }else{
@@ -218,9 +180,7 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
       }
      
     } */
-
-
-  /*   if (isAuthenticated && user) {
+    /*   if (isAuthenticated && user) {
 
 
       _fetchNotifications()
@@ -271,7 +231,6 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
   return (
     <SocketContext.Provider
       value={{
-        
         unreadCount,
         onlineUsers,
         socket,
@@ -279,7 +238,7 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
         setOnlineFriends,
         setOfflineFriends,
         offlineFriends,
-        online
+        online,
       }}
     >
       {children}
@@ -290,7 +249,9 @@ export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({ child
 export const useSocket = () => {
   const context = useContext(SocketContext);
   if (context === undefined) {
-    throw new Error('useNotifications must be used within a NotificationProvider');
+    throw new Error(
+      "useNotifications must be used within a NotificationProvider"
+    );
   }
   return context;
-}; 
+};
