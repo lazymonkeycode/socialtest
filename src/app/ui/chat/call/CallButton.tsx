@@ -1,6 +1,7 @@
 import { useSocket } from "@/app/context/SocketContext";
 import { useUser } from "@/app/context/UserContext";
 import { useCallStore } from "@/app/store/callStore";
+import { useUserStore } from "@/app/store/userStore";
 import React, { useContext } from "react";
 
 const CallButton = ({ friend }: { friend: any }) => {
@@ -20,45 +21,59 @@ const CallButton = ({ friend }: { friend: any }) => {
     setLocalAudioRef,
     localAudioRef,
     localCamRef,
+    camEnabled,
+    setScreenStream,
+    micEnabled,
+    setMicStream,
+    micStream,
+    screenEnabled,
     localScreenRef,
     remoteAudioRef,
     setRemoteSpeaking,
     createPeerConnection,
+    setCamStream,
+    camStream,
     setTargetUser,
     setCallState,
   } = useCallStore();
   const SocketContext = useSocket();
-  const userContext = useUser();
+  const userContext = useUserStore();
 
-  if (!userContext || !userContext.currentUser || !userContext.currentUser._id)
+  if (!SocketContext.online || !userContext || !userContext.currentUser || !userContext.currentUser._id)
     return;
 
+  console.log(SocketContext.online)
   // const myId = targetUser?._id;
   const socket = SocketContext.socket.current;
 
   const startCall = async () => {
-    setIsCallModalOpen(true);
-
-    console.log("Starting call...");
-    if (!socket) {
-      console.log("Not sender or socket not ready");
-      return;
-    }
-
-    const pc = createPeerConnection(
-      String(friend._id),
-      socket,
-      String(userContext.currentUser?._id)
-    );
-    setPC(pc);
-
     try {
-      // --- Pantalla ---
+      console.log("Starting call...");
+      if (!socket) {
+        console.log("Not sender or socket not ready");
+        throw new Error("Socket Unavailable");
+        
+      }
+
+      const pc = createPeerConnection(
+        String(friend._id),
+        socket,
+        String(userContext.currentUser?._id)
+      );
+      setPC(pc);
+
+      let micStream: MediaStream | null = null;
       let displayStream: MediaStream | null = null;
+      let camStream: MediaStream | null = null;
+
+      // --- Pantalla ---
+
       try {
         displayStream = await navigator.mediaDevices.getDisplayMedia({
           video: true,
         });
+        setScreenStream(displayStream);
+
         displayStream
           .getTracks()
           .forEach((t) => pc!.addTrack(t, displayStream!));
@@ -70,27 +85,39 @@ const CallButton = ({ friend }: { friend: any }) => {
       }
 
       // --- Cámara ---
-      let camStream: MediaStream | null = null;
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        camStream.getTracks().forEach((t) => pc!.addTrack(t, camStream!));
-        if (localCamRef.current) localCamRef.current.srcObject = camStream;
-        console.log("Local camera obtained:", camStream);
-      } catch (err) {
-        console.warn("Could not get camera:", err);
+
+      if (camEnabled) {
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+          });
+          setCamStream(camStream);
+          camStream.getTracks().forEach((t) => pc!.addTrack(t, camStream!));
+          if (localCamRef.current) localCamRef.current.srcObject = camStream;
+          console.log("Local camera obtained:", camStream);
+        } catch (err) {
+          console.warn("Could not get camera:", err);
+        }
       }
 
-      // --- Micrófono ---
-      let micStream: MediaStream | null = null;
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        micStream.getAudioTracks().forEach((t) => pc!.addTrack(t, micStream!));
-        if (localAudioRef.current) localAudioRef.current.srcObject = micStream;
-        console.log("Local microphone obtained:", micStream);
-      } catch (err) {
-        console.warn("Could not get microphone:", err);
-      }
+      if (micEnabled) {
+        // --- Micrófono ---
 
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+          });
+          setMicStream(micStream);
+          micStream
+            .getAudioTracks()
+            .forEach((t) => pc!.addTrack(t, micStream!));
+          if (localAudioRef.current)
+            localAudioRef.current.srcObject = micStream;
+          console.log("Local microphone obtained:", micStream);
+        } catch (err) {
+          console.warn("Could not get microphone:", err);
+        }
+      }
       // --- Crear offer si hay al menos un track ---
       const hasTracks = [displayStream, camStream, micStream].some(
         (s) => s && s.getTracks().length > 0
@@ -118,6 +145,8 @@ const CallButton = ({ friend }: { friend: any }) => {
       });
 
       setCallState("calling");
+      setIsCallModalOpen(true);
+      
     } catch (err) {
       console.error("Error starting call:", err);
     }

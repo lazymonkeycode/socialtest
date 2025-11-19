@@ -1,15 +1,16 @@
 "use client"
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { Bell, User, LogOut } from "lucide-react"; // usa lucide-react o react-icons
 import { useUser } from "../context/UserContext"; // tu hook del contexto
 import NotificationBell from "./NotificationBell";
 import { logout } from "../actions/auth";
 import {useSocket} from "../context/SocketContext";
+import { useUserStore } from "../store/userStore";
 
 
 export function Header() {
   
-  const userContext = useUser();
+  const userContext = useUserStore();
   const [showMenu, setShowMenu] = useState(false);
   
   //const [notifications] = useState(3); // ejemplo: 3 notificaciones
@@ -40,14 +41,7 @@ export function Header() {
 
       <div className="flex items-center gap-4 relative">
         {/* Notificaciones */}
-        {/* <div className="relative cursor-pointer">
-          <Bell className="w-6 h-6 text-gray-700 hover:text-gray-900" />
-          {notifications > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-              {notifications}
-            </span>
-          )}
-        </div> */}
+        
         <NotificationBell></NotificationBell>
 
         {/* Usuario */}
@@ -56,12 +50,34 @@ export function Header() {
             onClick={toggleMenu}
             className="flex items-center gap-2 cursor-pointer focus:outline-none"
           >
-            <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-              <User className="w-5 h-5 text-gray-700" />
-            </div>
-            <span className="hidden sm:block text-gray-800 font-medium">
-              {displayName} {SocketContext.online ? "on" : "off"}
-            </span>
+           <div className="relative w-8 h-8">
+  <img
+    className="w-8 h-8 rounded-full object-cover"
+    src={userContext.currentUser.avatar}
+  />
+
+  {/* STATUS DOT */}
+  <span
+    className={`
+      absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white
+      ${SocketContext.online  ? "bg-green-500" : "bg-red-500"}
+    `}
+  />
+
+  {/* ANIMATION PULSE */}
+  <span
+    className={`
+      absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-transparent
+      animate-ping
+      ${SocketContext.online  ? "bg-green-400" : "bg-red-400"}
+    `}
+  />
+
+ 
+</div>
+
+
+             <span>{userContext.currentUser.username}</span>
           </button>
 
           {/* Menú desplegable */}

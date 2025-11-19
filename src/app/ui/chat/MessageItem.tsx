@@ -1,11 +1,12 @@
 "use client"
 import { format } from "date-fns";
 import { useUser } from "@/app/context/UserContext";
+import { useUserStore } from "@/app/store/userStore";
 const currentUserId = "1";
 
 const MessageItem = ({ msg }: { msg: any }) => {
 
-  const userContext = useUser()
+  const userContext = useUserStore()
 
   if(!userContext || !userContext.currentUser ) return 
   

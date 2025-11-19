@@ -17,230 +17,100 @@ import { User } from "../types/users";
 import { useNotificationsStore } from "../store/notificationStore";
 import { addCommentToPost } from "../actions/posts";
 import { useUserStore } from "../store/userStore";
+import { useFriendsStore } from "../store/friendsStore";
+import { NotificationEvents } from "./socket/Notifications";
+import { MessagesEvents } from "./socket/Message";
+import { PostEvents } from "./socket/Posts";
+import { FriendsEvents } from "./socket/Friends";
+
+import toast from "react-hot-toast";
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
-export const SocketContextProvider: React.FC<{ children: ReactNode }> = ({
-  children,
-}) => {
-  //const [notifications, setNotifications] = useState<Notification[]>([]);
-
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-  //const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
-
-  const userContext = useUser();
-  const { addMessageToRoom } = useUserStore();
-
+export const SocketContextProvider: React.FC<{
+  children: ReactNode;
+  user: any;
+  token: string | null;
+}> = ({ children, user, token }) => {
+  /**
+   * estados
+   */
   const [onlineUsers, setOnlineUsers] = useState<User[]>([]);
-  const [onlineFriends, setOnlineFriends] = useState<any[]>([]);
-  const [offlineFriends, setOfflineFriends] = useState<any[]>([]);
-
   const [online, setOnline] = useState<boolean>(false);
   const socket = useRef<Socket | null>(null);
-  const { addNotification, setNotifications, notifications } =
-    useNotificationsStore();
+  const { addNotification, setNotifications, notifications } = useNotificationsStore();
   const { addPost, addComment } = usePostsStore();
+  const { friends, addFriend, removeFriend } = useFriendsStore();
+  const { setUser, setToken, currentUser } = useUserStore();
+
+  /**
+   * logica component
+   */
+ 
+  
+ /*  
+  setToken(token ?? ""); */
 
   useEffect(() => {
-    //console.log(userContext,"asdasudjhasd")
-    //console.log(userContext)
+    
+    //console.log(user,token)
+    if (!user || !token) return;
 
-    if (userContext?.currentUser && userContext.token) {
-      socketService.onConnectionError = () => {
-        setOnline(false);
-        console.log("asdkjahsdkjjashdkjasdasd");
-      };
+    setUser(user);
+    setToken(token);
 
-      socketService.onConnectionSuccess = () => {
-        setOnline(true);
-        console.log("asdkjahsdkjjashdkjasdasd");
-      };
-
-      socketService.connect(userContext?.token ? userContext.token : "");
-
-      socket.current = socketService.getSocket();
-
-      socketService.on("user-connected", (data) => {
-        console.log(data, "datos del socket connecado");
-
-        setOnlineUsers([data, ...onlineUsers]);
-      });
-
-      socketService.on("liked-post-notification", (data) => {
-        console.log(data, "datos del amigooooo !!!!! socket connecado");
-
-        addNotification(data);
-        //setOnlineFriends([data,...onlineFriends])
-      });
-
-      socketService.on("friend-connected", (data) => {
-        console.log(data, "datos del amigooooo !!!!! socket connecado");
-
-        setOfflineFriends((prev) => {
-          const friends = prev.filter((f) => {
-            return f._id !== data._id;
-          });
-
-          return friends;
-        });
-
-        setOnlineFriends([data, ...onlineFriends]);
-      });
-
-      socketService.on("friend-disconnected", (data) => {
-        console.log(data, "datos del socket connecado");
-
-        setOnlineFriends((prev) => {
-          const friends = prev.filter((f) => {
-            return f._id !== data._id;
-          });
-
-          return friends;
-        });
-        setOfflineFriends([data, ...onlineFriends]);
-
-        // setOnlineUsers(onlineFriends.filter((user)=>user._id!= data._id ? true : false))
-      });
-
-      socketService.on("new-user-message", (data) => {
-        //console.log(data,"nuevooo post agregado pro tu amigoooo")
-        console.log("asdalisdaksd");
-
-        addMessageToRoom(data.roomId, data.message);
-        /*    addNotification(data.notification)
-        
-         addComment(data.postId,data.comment) */
-      });
-
-      socketService.on("new-post-comment-notification", (data) => {
-        console.log(data, "nuevooo post agregado pro tu amigoooo");
-
-        addNotification(data.notification);
-
-        addComment(data.postId, data.comment);
-      });
-
-      socketService.on("new-post-notification", (data) => {
-        console.log(data, "nuevooo post agregado pro tu amigoooo");
-
-        addNotification(data.notification);
-
-        addPost(data.post);
-      });
-
-      socketService.on("follow", (data) => {
-        console.log(data, "someone is follow you");
-
-        addNotification(data);
-      });
-    }
-
-    // Calcular no leídas cuando cambian las notificaciones
-    /*  const count = notifications.filter(n => !n.read).length;
-    setUnreadCount(count); */
-  }, []);
-
-  /*  const addNotification = (notificationData: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
-    const newNotification: Notification = {
-      ...notificationData,
-      id: uuidv4(),
-      timestamp: new Date().toISOString(),
-      read: false,
+    socketService.onConnectionError = () => {
+      setOnline(false);
+      
+      
+      toast.error("Error al intentar conectarse al servidor!:fuera de servicio");
     };
-    setNotifications(prev => [newNotification, ...prev].slice(0, 20)); // Limitar a 20 notificaciones
-  };
- */
-  // Función para añadir una notificación que ya viene con id, timestamp y read (del backend)
-  /* const addRawNotification = (notification: Notification) => {
-    setNotifications([...notifications, notification]);
-  };
 
-  const markAsRead = (id: string) => {
-    setNotifications(prev =>
-      prev.map(n => (n.id === id ? { ...n, read: true } : n))
-    );
-  };
+    socketService.onDisconnection = () => {
+      setOnline(false);
+      
+      toast.error("No tienes conexion con el servidor");
+    };
+    socketService.onConnectionSuccess = () => {
+      setOnline(true);
+      //console.log("asdkjahsdkjjashdkjasdasd");
+    };
 
-  const markAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-  };
+    socketService.connect(token);
 
-  const clearNotifications = () => {
-    setNotifications([]);
-  };
- */
-  useEffect(() => {
-    /*  async function _fetchNotifications() {
-      if(user?.role){
+    socket.current = socketService.getSocket();
 
-      }else{
-        const data = await api.fetchNotifications()
-        console.log(data)
-        setNotifications(data || [])
-      }
-     
-    } */
-    /*   if (isAuthenticated && user) {
+     socketService.on("user-connected", (data) => {
+        console.log(data, "datos del socket connecado");
+
+        //setOnlineUsers([data, ...onlineUsers]);
+      }); 
 
 
-      _fetchNotifications()
+    socketService.on("friend-connected", (data) => {
+      addFriend(data);
+    });
 
-      socketService.connect();
-      console.log('NotificationContext: Socket connected for user:', user._id);
-
-      const handleNewNotification = (notification: Notification) => {
-        console.log('Raw notification received from socket:', notification);
-        // Aquí asumimos que la notificación del backend ya tiene id, timestamp y read (probablemente false)
-        addRawNotification(notification);
-      };
-
-      const handleAdminActivity = (notification: Notification) => {
-        console.log('Admin activity notification received:', notification);
-        // Para notificaciones de actividad de admin, solo mostrar si el usuario es admin o collector
-        if ((user as any).role === 'admin' || (user as any).role === 'collector') {
-          addRawNotification(notification);
-        }
-      };
-
-      socketService.on('new-notification', handleNewNotification);
-
-      // socketService.on('new-notification', handleAdminActivity); // Para usuarios del sistema
-      socketService.on('new-admin-notification', handleAdminActivity); // Para usuarios del sistema
-
-      // Aquí podrías cargar notificaciones iniciales/persistidas si es necesario
-      // Ejemplo: fetchInitialNotifications();
-
-      return () => {
-        console.log('NotificationContext: Disconnecting socket for user:', user._id);
-        socketService.off('new_notification', handleNewNotification);
-        socketService.off('newNotification', handleAdminActivity);
+    socketService.on("friend-disconnected", (data) => {
+      removeFriend(data._id);
+    });
 
 
-        // No desconectar globalmente aquí, podría ser usado por otros contextos.
-        // socketService.disconnect(); // Desconectar solo si este es el único consumidor
-      };
-    } else {
-      // Si no está autenticado, asegurarse de que no haya listeners activos de notificaciones.
-      socketService.off('new_notification');
-      socketService.off('newNotification');
-      // Opcionalmente desconectar si es el momento adecuado:
-      // socketService.disconnect(); 
-    } */
+   
   }, []);
 
   return (
     <SocketContext.Provider
       value={{
-        unreadCount,
         onlineUsers,
         socket,
-        onlineFriends,
-        setOnlineFriends,
-        setOfflineFriends,
-        offlineFriends,
         online,
       }}
     >
+      <FriendsEvents></FriendsEvents>
+      <NotificationEvents></NotificationEvents>
+      <MessagesEvents></MessagesEvents>
+      <PostEvents></PostEvents>
       {children}
     </SocketContext.Provider>
   );
@@ -250,7 +120,7 @@ export const useSocket = () => {
   const context = useContext(SocketContext);
   if (context === undefined) {
     throw new Error(
-      "useNotifications must be used within a NotificationProvider"
+      "useSocket must be used within a SocketProvider"
     );
   }
   return context;

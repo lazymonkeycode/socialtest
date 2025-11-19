@@ -128,14 +128,25 @@ isConnected:{
         default:false
     },
 
-    number: {
-        type:Number,
+    
+    
+    gender: {
+        type:String,
+        default:"super machote"
+    },
+    birthday: {
+        type:Date,
         
     },
     address: {
         type:String,
         default:"pepepecas 2334"
     },
+    number: {
+        type:Number,
+        
+    },
+    
     city: {
         type:String,
         default:"bahia blanca "

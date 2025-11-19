@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect } from "react";
 import { useUser } from "@/app/context/UserContext";
 import { useSocket } from "@/app/context/SocketContext";
-import {
-  getConnectedFriends,
-  getDisconnectedFriends,
-} from "@/app/actions/users";
 import { useUserStore } from "@/app/store/userStore";
-import ChatRoom from "@/app/ui/chat/ChatWindow";
-import { getUserRooms } from "@/app/actions/users";
 import { getChatRoom, createRoom } from "@/app/actions/rooms";
-import { formatDistanceToNowStrict } from "date-fns";
 import { useRoomStore } from "@/app/store/roomStore";
-import RenderFriend from "./RenderFriends";
-import { format } from "date-fns";
+import OnlineFriends from "./OnlineFriends";
+import OfflineFriends from "./OfflineFriends";
+import FriendsChats from "./FriendsChats";
+import { getDisconnectedFriends } from "@/app/actions/users";
+import { getConnectedFriends } from "@/app/actions/users";
+import { useFriendsStore } from "@/app/store/friendsStore";
+import { User } from "@/app/types/users";
+import { User as UserIcon } from "lucide-react";
+
+/**
+ * interfaces
+ */
 interface Friend {
   _id: string;
   username: string;
@@ -29,16 +32,52 @@ interface FriendsListProps {
   onSelectFriend: (friend: Friend) => void;
 }
 
+/**
+ * component!!!!!!!!!
+ */
 export default function FloatingChat() {
-  const [showFriends, setShowFriends] = useState(false);
+  /**
+   * states
+   */
+  const [offlineFriends, setOfflineFriends] = useState<any[]>([]);
   const [openChats, setOpenChats] = useState<any[]>([]);
-  const { getUserFriendRoom } = useUserStore();
-
+  const [showFriends, setShowFriends] = useState(false);
+  const [onlineCount, setOnlineCount] = useState<number>(0);
   const { rooms, setRooms, addMessageToRoom, addRoom, getRoomByUser } =
     useRoomStore();
-
-  const UserContext = useUser();
+  const UserContext = useUserStore();
   const SocketContext = useSocket();
+  const { setFriends, friends, getOfflineFriends, getOnlineFriends } =
+    useFriendsStore();
+  const [onlineFriends, setOnlineFriends] = useState<User[]>([]);
+
+  // console.log("asdalsjdhasjkd")
+  /**
+   * funcitonos
+   */
+
+  useEffect(() => {
+    async function fetchOfflineFriends() {
+      if (!UserContext || !UserContext.currentUser) return;
+
+   
+
+      const responseOffline = await getDisconnectedFriends(
+        String(UserContext.currentUser._id)
+      );
+
+      if (responseOffline && "data" in responseOffline) {
+       
+
+        setFriends([...friends, ...responseOffline.data]);
+        setOfflineFriends(responseOffline.data);
+        //SocketContext?.setOfflineFriends(onlineFrnds?.friends || []);
+      }
+    }
+    
+    fetchOfflineFriends();
+   
+  }, [UserContext]);
 
   useEffect(() => {
     async function fetchOnlineFriends() {
@@ -48,45 +87,21 @@ export default function FloatingChat() {
         !("_id" in UserContext.currentUser)
       )
         return;
-      const responseOnline = await getConnectedFriends(String(UserContext.currentUser._id));
-     
-
-      // console.log(responseOline, "online friends from action",);
-      if (responseOnline && "data" in responseOnline) {
-        console.log(responseOnline, "online friends from action");
-
-        SocketContext?.setOnlineFriends((responseOnline?.data as any) || []);
-      }
-
-    
-    }
-    fetchOnlineFriends();
-  }, [UserContext, openChats]);
-
-   useEffect(() => {
-    async function fetchOfflineFriends() {
-      if (
-        !UserContext ||
-        !UserContext.currentUser ||
-        !("_id" in UserContext.currentUser)
-      )
-        return;
-    
-      const responseOffline = await getDisconnectedFriends(
+      const responseOnline = await getConnectedFriends(
         String(UserContext.currentUser._id)
       );
+      // console.log(responseOline, "online friends from action",);
+      if (responseOnline && "data" in responseOnline) {
+        
 
-      if (responseOffline && "data" in responseOffline) {
-        console.log(responseOffline.data, "offline friends from action");
-        const onlineFrnds = responseOffline.data as any;
-        SocketContext?.setOfflineFriends(onlineFrnds?.friends || []);
+        setFriends([...friends, ...responseOnline.data]);
+        setOnlineFriends(responseOnline.data);
+        //SocketContext?.setOnlineFriends((responseOnline?.data as any) || []);
       }
     }
-    fetchOfflineFriends();
-  }, [UserContext, openChats]);
+    fetchOnlineFriends();
+  }, [UserContext]);
 
-  
-  
   const handleOpenChat = async (friend: any) => {
     if (!UserContext || !UserContext.currentUser) return;
 
@@ -110,12 +125,12 @@ export default function FloatingChat() {
       userId: UserContext?.currentUser._id,
       friendId: friend._id,
     });
-    console.log(res, "dataaaaaaaaaaa");
+   
     if (res.data) {
       room = res.data;
       addRoom({
         ...room,
-        messages:room.messages.reverse()
+        messages: room.messages.reverse(),
       });
       setOpenChats([...openChats, { friend, room }]);
       return;
@@ -137,7 +152,7 @@ export default function FloatingChat() {
     // console.log(room, "roomm created");
     addRoom({
       ...room,
-      messages:room.messages.reverse()
+      messages: room.messages.reverse(),
     });
 
     setOpenChats([...openChats, { friend, room }]);
@@ -150,22 +165,9 @@ export default function FloatingChat() {
     setOpenChats(openChats.filter((c: any) => c.friend._id !== id));
   };
 
-  if (!UserContext || !UserContext.currentUser) return null;
+  // if (!UserContext || !UserContext.currentUser) return null;
 
-  if (SocketContext === undefined) {
-    return null;
-  }
-
-  /*   if ((
-    !SocketContext.onlineFriends ||
-    SocketContext.onlineFriends.length === 0) && 
-    (
-    !SocketContext.offlineFriends ||
-    SocketContext.offlineFriends.length === 0)
-  ) {
-    return null;
-  } */
-
+  //coompoentn
   return (
     <>
       {/* Botón flotante e historial de amigos */}
@@ -176,36 +178,29 @@ export default function FloatingChat() {
               Amigos
             </div>
 
-            {SocketContext.offlineFriends.length === 0 ? (
+            {offlineFriends.length === 0 ? (
               <></>
             ) : (
-              <ul className="max-h-48 overflow-y-auto border-b border-gray-200">
-                {SocketContext.offlineFriends.map((friend: any) => (
-                  <RenderFriend
-                  key={friend._id}
-                    friend={friend}
-                    disabled={false}
-                    handleOpenChat={handleOpenChat}
-                  ></RenderFriend>
-                ))}
-              </ul>
+              <OfflineFriends
+                offlineFriends={offlineFriends}
+                setOfflineFriends={setOfflineFriends}
+                handleOpenChat={handleOpenChat}
+                handleCloseChat={handleCloseChat}
+              ></OfflineFriends>
             )}
 
-            {SocketContext.onlineFriends.length === 0 ? (
-              <div className="text-center p-2 text-sm text-gray-500">
-                Nadie está conectado
-              </div>
-            ) : (
-              <ul className="max-h-48 overflow-y-auto border-b border-gray-200">
-                {SocketContext.onlineFriends.map((friend: any) => (
-                  <RenderFriend
-                    key={friend._id}
-                    friend={friend}
-                    disabled={false}
-                    handleOpenChat={handleOpenChat}
-                  ></RenderFriend>
-                ))}
-              </ul>
+            {onlineFriends.length === 0 ? (
+        <div className="text-center p-2 text-sm text-gray-500">
+          <span className="flex justify-center p-1 rounded-full border-amber-200 bg-gray"><UserIcon></UserIcon></span>
+          Nadie está conectado
+        </div>
+      ): (
+              <OnlineFriends
+                onlineFriends={onlineFriends}
+                setOnlineCount={setOnlineCount}
+                handleOpenChat={handleOpenChat}
+                handleCloseChat={handleCloseChat}
+              ></OnlineFriends>
             )}
 
             <div className="p-2 font-semibold border-b border-gray-200">
@@ -218,26 +213,15 @@ export default function FloatingChat() {
           onClick={() => setShowFriends(!showFriends)}
           className="bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-blue-700"
         >
-          💬 {SocketContext.onlineFriends.length} conectados
+          💬 {onlineFriends.length} conectados
         </button>
       </div>
 
       {/* Contenedor de chats abiertos (de izquierda a derecha) */}
-      <div className="fixed bottom-0 left-50 flex gap-3">
-        {openChats.map((chat: any) => (
-          /*  <ChatWindow
-            key={chat.id}
-            friend={chat}
-            onClose={() => handleCloseChat(chat.id)}
-          /> */
-          <ChatRoom
-            key={chat.room._id}
-            room={chat.room}
-            handleCloseChat={handleCloseChat}
-            friend={chat.friend}
-          ></ChatRoom>
-        ))}
-      </div>
+      <FriendsChats
+        openChats={openChats}
+        handleCloseChat={handleCloseChat}
+      ></FriendsChats>
     </>
   );
 }

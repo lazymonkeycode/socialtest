@@ -3,7 +3,7 @@
 import { useUser } from '@/app/context/UserContext'
 import { login } from '@/app/actions/auth'
 import { useActionState } from 'react'
-
+import { useUserStore } from '@/app/store/userStore'
 
 type UserError = {
   email?: string[]
@@ -18,9 +18,9 @@ type State = {
 
 
 export default function SignInForm() {
-  const { setUser } = useUser() as any
-
-
+  /* const { setUser } = useUser() as any
+ */
+  const {setUser,setToken} = useUserStore()
   const [state, formAction, isPending] = useActionState(
     async (prevState: any, formData: FormData) => {
 
@@ -28,17 +28,22 @@ export default function SignInForm() {
       
       const res = await login(prevState, formData)
 
-      console.log("chango");
-      if (res?.data) {
+     
+      if(res && res.data && res.token){
+
+        const token = res?.token
+        const {username,email,role,_id} = res?.data
+        
         setUser({
-          username: res?.data.username,
-          email: res?.data.email,
-          id: res?.data._id,
-          role: res?.data.role
-        },res?.token)
+          username,
+          email,
+          _id,
+          role
+        }) 
+
+        setToken(token ?? "")
         // opcional: redirigir
          window.location.href = '/'
-      
       }
 
       return res

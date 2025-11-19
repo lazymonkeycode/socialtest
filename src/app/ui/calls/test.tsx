@@ -28,9 +28,9 @@
 
 
  try {
-  //  if(!pc) return 
+ 
    
-    /* 
+    
     const camStream = await navigator.mediaDevices.getUserMedia({
       video: camEnabled,
       audio: micEnabled,
@@ -38,7 +38,7 @@
 
     
     camStream.getTracks().forEach((track) => pc.addTrack(track, camStream));
- */
+ 
      let camStream: MediaStream | null = null;
      let displayStream: MediaStream | null = null;
 
@@ -118,3 +118,34 @@
   } catch (err) {
     console.error("Error answering call:", err);
   }
+
+  useEffect(() => {
+  if (localCamRef.current && localStream) {
+    localCamRef.current.srcObject = localStream;
+    localCamRef.current.play().catch(console.error);
+  }
+}, [localCamRef, localStream]);
+  
+
+useEffect(() => {
+  if (remoteCamRef.current && remoteStream) {
+    remoteCamRef.current.srcObject = remoteStream;
+    remoteCamRef.current.play().catch(console.error);
+  }
+}, [remoteCamRef, remoteStream]);
+
+
+useEffect(() => {
+  if (localScreenRef.current && localStream) {
+    localScreenRef.current.srcObject = localStream;
+    localScreenRef.current.play().catch(console.error);
+  }
+}, [localScreenRef, localStream]);
+
+
+useEffect(() => {
+  if (remoteScreenRef.current && remoteStream) {
+    remoteScreenRef.current.srcObject = remoteStream;
+    remoteScreenRef.current.play().catch(console.error);
+  }
+}, [remoteScreenRef, remoteStream]);

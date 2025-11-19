@@ -5,7 +5,7 @@ export default function ChatHeader({friend,setCallPopupOpen,handleCloseChat}:
   {friend:any,setCallPopupOpen:React.Dispatch<React.SetStateAction<boolean>>,handleCloseChat:(id:string)=>void}
 ) {
   return (
-      <div className="flex items-center justify-between bg-blue-600 text-white px-4 py-3">
+      <div className="flex items-center justify-between bg-blue-600 text-white px-4 py-3 rounded-xl">
             <div className="flex items-center gap-3">
               <img
                 src={friend.avatar}

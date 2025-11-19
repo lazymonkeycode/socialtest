@@ -49,6 +49,6 @@ export type FormState =
       data?: User
       token?: string
     }
-  | undefined
+  
 
 

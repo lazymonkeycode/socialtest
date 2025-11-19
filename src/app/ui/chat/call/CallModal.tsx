@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import { useCallStore } from "@/app/store/callStore";
 import { useSocket } from "@/app/context/SocketContext";
 import { useUser } from "@/app/context/UserContext";
@@ -18,13 +18,17 @@ export default function CallUI() {
     incomingCall,
     pc,
     targetUser,
+    camStream,
+    
     localStream,
+    screenStream,
     remoteStream,
     micEnabled,
     camEnabled,
     screenEnabled,
     toggleMic,
     toggleCam,
+    micStream,
     toggleScreen,
     endCall,
     volume,
@@ -32,51 +36,227 @@ export default function CallUI() {
     speaking,
     callState,
     setCallState,
-   createPeerConnection,
-   setTargetUser,
-   setIncomingCall,
-   setPC,
-
+    createPeerConnection,
+    setTargetUser,
+    setIncomingCall,
+    setPC,
   } = useCallStore();
 
   const SocketContext = useSocket();
   const userContext = useUser();
-  const socket = SocketContext.socket.current
+
+  if (!SocketContext || !SocketContext.socket || !userContext || !userContext.currentUser || !userContext.currentUser._id)
+    return;
+
+  // const myId = targetUser?._id;
+  const socket = SocketContext.socket.current;
+
+  
   const closeModal = () => setIsCallModalOpen(false);
 
+  useEffect(() => {
+   /*  return () => {}; */
+  }, [callState]);
+ 
+  useEffect(() => {
+    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
+      screenStream,
+      isCallModalOpen,
+      hasRef: !!localScreenRef.current,
+    });
+    
+    if (!screenStream) return;
+    
+    if (localScreenRef.current) {
+      console.log(
+        "[CallUI] asignando localScreenRef.srcObject desde store:",
+        screenStream
+      );
+      localScreenRef.current.srcObject = screenStream;
+    } else {
+      console.log(
+        "[CallUI] localScreenRef.current aún no existe — se intentará asignar desde store.setScreenStream o al montar"
+      );
+    }
+  }, [screenStream, isCallModalOpen]);
+
 
   
-  
+  useEffect(() => {
+    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
+      micStream,
+      isCallModalOpen,
+      hasRef: !!localAudioRef.current,
+    });
+
+    if (!micStream) return;
+    // si el video está montado, asignar
+    if (localAudioRef.current) {
+      console.log(
+        "[CallUI] asignando localScreenRef.srcObject desde store:",
+        screenStream
+      );
+      localAudioRef.current.srcObject = micStream;
+    } else {
+      console.log(
+        "[CallUI] localmicRef.current aún no existe — se intentará asignar desde store.setmicStream o al montar"
+      );
+    }
+  }, [micStream, isCallModalOpen]);
+
+
+
+  useEffect(() => {
+    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
+      camStream,
+      isCallModalOpen,
+      hasRef: !!localAudioRef.current,
+    });
+
+    if (!camStream) return;
+    // si el video está montado, asignar
+    if (localCamRef.current) {
+      console.log(
+        "[CallUI] asignando localScreenRef.srcObject desde store:",
+        camStream
+      );
+     
+      localCamRef.current.srcObject = camStream;
+    } else {
+      console.log(
+        "[CallUI] localmicRef.current aún no existe — se intentará asignar desde store.setmicStream o al montar"
+      );
+    }
+  }, [camStream, isCallModalOpen]);
+
+  /* useEffect(() => {
+  if (!screenStream) return;
+  if (!localScreenRef.current) return;
+
+  console.log("Restaurando pantalla desde store:", screenStream);
+  localScreenRef.current.srcObject = screenStream;
+}, [screenStream, isCallModalOpen]); */
+  /*   useEffect(() => {
+    if (localScreenRef.current && screenStream) {
+      localScreenRef.current.srcObject = screenStream;
+      localScreenRef.current.play().catch(console.error);
+    }
+  }, [localScreenRef, screenStream]);
+
+ */
+  if (callState == "inCall") {
+    console.log(remoteScreenRef, localScreenRef);
+  }
   const answerCall = async () => {
-  console.log("Answer button clicked",pc);
-  if (!incomingCall || !socket || !userContext?.currentUser){
-    console.log("asldkasdasd que es estoy")
-    return
-  }
+    console.log("Answer button clicked", pc);
+    if (!incomingCall || !socket || !userContext?.currentUser) {
+      return;
+    }
 
-  const myId = String(userContext.currentUser._id);
-  console.log(myId,"MI ID")
-   // Usar pc del store
-  let connection = pc;
+    const myId = String(userContext.currentUser._id);
 
-  console.log(connection,"conneccion")
-  if (!connection) {
-    connection = createPeerConnection(incomingCall.from, socket, myId);
-    setPC(connection);
-  }
-  
+    // 1️⃣ Crear peer connection si aún no existe
+    let connection = pc;
+    if (!connection) {
+      connection = createPeerConnection(incomingCall.from, socket, myId);
+      setPC(connection); // actualizar store
+    }
 
-console.log(incomingCall,"incommingggggggggggg")
-   await connection!.setRemoteDescription(new RTCSessionDescription(incomingCall.offer));
+    await connection!.setRemoteDescription(
+      new RTCSessionDescription(incomingCall.offer)
+    );
     console.log("Remote description set");
 
-  console.log(connection)
+    try {
+      if (!connection) throw new Error("pc es nulll pete");
 
- 
-};
+      let camStream: MediaStream | null = null;
+      let displayStream: MediaStream | null = null;
+      let micStream: MediaStream | null = null;
 
+      try {
+        if (camEnabled) {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+          });
+          camStream
+            .getTracks()
+            .forEach((t) => connection!.addTrack(t, camStream!));
+          if (localCamRef.current) localCamRef.current.srcObject = camStream;
+          console.log("Local camera obtained:", camStream);
+        }
+      } catch (err) {
+        console.warn("Could not get camera:", err);
+      }
 
-/* const endCall = () => {
+      if (localCamRef.current) localCamRef.current.srcObject = camStream;
+      if (localAudioRef.current) localAudioRef.current.srcObject = micStream;
+      //setLocalStream(camStream);
+
+      // 3️⃣ Oconnectionional: compartir pantalla si está activada
+      if (screenEnabled) {
+        try {
+          displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: true,
+          });
+          displayStream
+            .getTracks()
+            .forEach((t) => connection!.addTrack(t, displayStream!));
+          if (localScreenRef.current)
+            localScreenRef.current.srcObject = displayStream;
+          console.log("Local displayStream obtained:", displayStream);
+        } catch (err) {
+          console.warn("Could not get display media:", err);
+        }
+      }
+
+      // --- Micrófono ---
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream
+          .getAudioTracks()
+          .forEach((t) => connection!.addTrack(t, micStream!));
+        if (localAudioRef.current) localAudioRef.current.srcObject = micStream;
+        console.log("Local microphone obtained:", micStream);
+      } catch (err) {
+        console.warn("Could not get microphone:", err);
+      }
+
+      const hasTracks = [displayStream, camStream, micStream].some(
+        (s) => s && s.getTracks().length > 0
+      );
+      if (!hasTracks) {
+        console.warn("No local tracks available, call not started");
+        throw new Error("no local tracks available finishing call");
+      }
+
+      // 4️⃣ Crear answer y set local description
+      const answer = await connection.createAnswer();
+      await connection.setLocalDescription(answer);
+      console.log("Local description (answer) set");
+
+      // 5️⃣ Enviar respuesta al usuario remoto
+      socket.emit("answer-call", {
+        to: incomingCall.from,
+        fromId: myId,
+        answer,
+      });
+      console.log("Answer sent");
+
+      // 6️⃣ Actualizar estados
+      //setInCall(true);
+      setCallState("inCall");
+      setIncomingCall(null);
+    } catch (err) {
+      console.error("Error answering call:", err);
+
+      endCall(socket, String(targetUser?._id));
+    }
+  };
+
+  /* const endCall = () => {
   // 1️⃣ Detener todos los tracks locales
   if (localStream) localStream.getTracks().forEach(t => t.stop());
   if (screenStream) screenStream.getTracks().forEach(t => t.stop());
@@ -116,24 +296,59 @@ console.log(incomingCall,"incommingggggggggggg")
   return (
     <>
       {isCallModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-white bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-white/10 border border-white/20 rounded-2xl p-6 shadow-xl backdrop-blur-xl w-[360px] text-center text-white">
-
             {/* --- Estado de llamada --- */}
-            {(callState =="calling") && !incomingCall && (
+            {callState == "calling" && !incomingCall && (
               <div>
-                <h2 className="text-xl font-semibold mb-2">Llamando a {targetUser?.username}</h2>
+                <h2 className="text-xl font-semibold mb-2">
+                  Llamando a {targetUser?.username}
+                </h2>
                 <div className="animate-pulse text-4xl">📞</div>
+                {/* 👇 AGREGA ESTO */}
+                {screenEnabled && (
+                  <video
+                    ref={localScreenRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full mt-4 rounded-lg bg-black/40"
+                  />
+                )}
+                <button
+                  onClick={() => {
+                    console.log("LOCAL SCREEN REF:", localScreenRef.current);
+                    console.log(
+                      "LOCAL STREAM:",
+                      localScreenRef.current?.srcObject
+                    );
+                  }}
+                >
+                  Debug Screen
+                </button>
+                {/* 👇 AGREGA ESTO */}
+                {camEnabled && (
+                  <video
+                    ref={localCamRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full mt-4 rounded-lg bg-black/40"
+                  />
+                )}
+
+                {/* 👇 AGREGA ESTO */}
+                {micEnabled && <audio ref={localAudioRef} autoPlay />}
               </div>
             )}
 
-            {incomingCall && callState=="ringing" && (
+            {incomingCall && callState == "ringing" && (
               <div>
-                <h2 className="text-xl font-semibold mb-2">{targetUser?.username} te está llamando</h2>
+                <h2 className="text-xl font-semibold mb-2">
+                  {targetUser?.username} te está llamando
+                </h2>
                 <button
-                  onClick={async() =>
-                    await answerCall()
-                  }
+                  onClick={async () => await answerCall()}
                   className="px-4 py-2 bg-green-500 text-white rounded-xl w-full mt-4"
                 >
                   Contestar
@@ -142,7 +357,7 @@ console.log(incomingCall,"incommingggggggggggg")
             )}
 
             {/* --- Llamada en curso --- */}
-            {inCall && (
+            {callState == "inCall" && (
               <div>
                 <h2 className="text-xl font-semibold mb-4">
                   En llamada con {targetUser?.username}
@@ -150,15 +365,14 @@ console.log(incomingCall,"incommingggggggggggg")
 
                 {/* --- Sección de videos --- */}
                 <div className="flex flex-col gap-4">
-
                   {/* Cámara local */}
-                  <video
+                  {/*  <video
                     ref={localCamRef}
                     autoPlay
                     playsInline
                     muted
                     className="w-full rounded-xl bg-black/40"
-                  />
+                  /> */}
 
                   {/* Cámara remota */}
                   <video
@@ -203,7 +417,6 @@ console.log(incomingCall,"incommingggggggggggg")
 
                 {/* --- Controles --- */}
                 <div className="flex flex-col gap-3 mt-4">
-
                   {/* Mute mic */}
                   <button
                     onClick={toggleMic}
@@ -225,7 +438,9 @@ console.log(incomingCall,"incommingggggggggggg")
                     onClick={toggleScreen}
                     className="px-4 py-2 rounded-xl bg-white/20"
                   >
-                    {screenEnabled ? "🖥️ Ocultar pantalla" : "🖥️ Compartir pantalla"}
+                    {screenEnabled
+                      ? "🖥️ Ocultar pantalla"
+                      : "🖥️ Compartir pantalla"}
                   </button>
 
                   {/* Volumen */}
@@ -244,7 +459,7 @@ console.log(incomingCall,"incommingggggggggggg")
 
                   {/* End call */}
                   <button
-                    onClick={endCall}
+                    onClick={() => endCall(socket, String(targetUser?._id))}
                     className="px-4 py-2 bg-red-500 text-white rounded-xl w-full mt-4"
                   >
                     Finalizar Llamada

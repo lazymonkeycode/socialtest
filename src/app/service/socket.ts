@@ -1,22 +1,24 @@
 import io, { Socket } from 'socket.io-client';
 
 
+
+export interface SocketServiceCallbacks {
+ 
+}
 const SOCKET_URL = /* process.env.REACT_APP_SOCKET_URL || */ 'ws://localhost:4000' 
 
 //||  ''; // Asegúrate que la URL es correcta y accesible
 
-class SocketService {
+class SocketService implements SocketServiceCallbacks {
   private socket: Socket | null = null;
 
-  onConnectionError:any
-
-  onConnectionSuccess:any
-  
+  onConnectionError?: (error: Error) => void;
+  onConnectionSuccess?: () => void;
+  onDisconnection?: (reason: string) => void;
   
   connect(token:string): void {
 
-
-    console.log(token,"asdasdasd")
+   
     if (!this.socket || !this.socket.connected) {
       console.log('Attempting to connect to WebSocket server...');
       this.socket = io(SOCKET_URL,{
@@ -29,7 +31,7 @@ class SocketService {
       })
 
       this.socket.on('connect', () => {
-        console.log('Socket connected!!!!!!!!!!!!!!!!!!!!!!:', this.socket?.id);
+        console.log('Socket connected!!:', this.socket?.id);
          if(this.onConnectionSuccess){
           this.onConnectionSuccess()
         }
@@ -38,13 +40,16 @@ class SocketService {
 
       this.socket.on('disconnect', (reason) => {
         console.log('Socket disconnected:', reason);
+         if(this.onDisconnection){
+          this.onDisconnection(reason)
+        }
       });
 
       this.socket.on('connect_error', (error) => {
         if(this.onConnectionError){
-          this.onConnectionError()
+          this.onConnectionError(error)
         }
-        console.error('Socket connection error:', error);
+        //console.error('Socket connection error:', error);
       });
  
     } else {

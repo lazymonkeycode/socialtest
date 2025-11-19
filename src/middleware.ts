@@ -14,13 +14,13 @@ export default async function middleware(req: NextRequest) {
   const isProtectedRoute = protectedRoutes.includes(path)
   const isPublicRoute = publicRoutes.some(route => path.includes(route))
   const isAdminRoute = adminRoutes.includes(path)
+
+  return NextResponse.next()
+
+  // cookie 
   const cookie = await cookies()
   const cookieValue = cookie.get('session')?.value
   let session;
-
-
- 
-  //console.log(session,"sesiohnnnnnnnnnnnnnnnnnnnn")
 
  // Decrypt session if cookie exists
   if (cookieValue) {
@@ -35,39 +35,16 @@ export default async function middleware(req: NextRequest) {
     }
   }
 
-   /*  if (cookieValue) {
-    console.log(session,"asdahsdkjajsdbsseljssdbaasm,,aksjkbasdbkjasdbhkdjkbjk")
-    try {
-      const user = await pb.collection('users').getOne(session.id)
-      console.log(user)
-      if (user.verified === false) {
-       /*  if (!pb.authStore.isValid) {
-          await pb.admins.authWithPassword(
-            "huaynocajazmin999@gmail.com",
-            "BuenosAires"
-          );
-        } 
-        const update = await pb.collection('users').update(session.id, { verifyEmail: true })
-        console.log(update)
-      
 
-        console.log(`✅ verifyEmail actualizado a true para ${session.email}`)
-      }
-    } catch (error) {
-      console.error('Error verificando email:', error)
-    }
-  }
- */
-/*   console.log('Path:', path)
+  console.log('Path:', path)
   console.log('Is Protected Route:', isProtectedRoute)
   console.log('Is Public Route:', isPublicRoute)
-  console.log('Is Admin Route:', isAdminRoute) */
+  console.log('Is Admin Route:', isAdminRoute) 
 
  if(isPublicRoute && cookieValue){
    return NextResponse.redirect(new URL('/dashboard', req.nextUrl))
  }
- 
- console.log()
+
  if(isProtectedRoute && !cookieValue){
    return NextResponse.redirect(new URL('/auth/login', req.nextUrl))
  }
@@ -75,7 +52,6 @@ export default async function middleware(req: NextRequest) {
   if(isAdminRoute && !cookieValue && session?.role !== 'admin'){
    return NextResponse.redirect(new URL('/notallowed', req.nextUrl))
  }
-
  
   return NextResponse.next()
 }

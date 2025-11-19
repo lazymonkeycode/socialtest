@@ -59,7 +59,7 @@ export function UserProvider({ children, user,token}: { children: React.ReactNod
         //fetchNotifications()
 
         
-    },[user])
+    },[])
 
 
     return (

@@ -87,7 +87,7 @@ class UserService implements UserServiceInterface {
     
 
 
-     async getConnectedFriends():Promise<UserDef> {
+     async getConnectedFriends():Promise<UserDef[]> {
         // Lógica de registro de usuario
        
         
@@ -107,14 +107,14 @@ class UserService implements UserServiceInterface {
 
     }  
 
-      async getDisconnectedFriends():Promise<UserDef> {
+      async getDisconnectedFriends():Promise<UserDef[]> {
         // Lógica de registro de usuario
        
         
-        const friends  = await User.findById(this._id )
+        const friends  = await User.findById(this._id ).select("_id username avatar isConnected")
         .populate({path:'friends',select:'_id username avatar online isConnected' ,match:{isConnected:false}} );
         
-        console.log(friends,"no conectados")
+       // console.log(friends,"no conectados")
 
         
         if (!friends) {
@@ -122,7 +122,7 @@ class UserService implements UserServiceInterface {
         }
 
 
-         return  JSON.parse(JSON.stringify({ friends:friends.friends })); 
+         return  JSON.parse(JSON.stringify(friends )); 
 
 
     }  
@@ -246,7 +246,7 @@ class UserService implements UserServiceInterface {
         
         if(existingUser.followers.includes(userId)){
             console.log("removing follower")
-            existingUser.followers = existingUser.followers.filter(followerId => followerId != userId);
+            existingUser.followers = existingUser.followers.filter((followerId:any) => followerId != userId);
         }else{
             console.log("adding follower")
             existingUser.followers.push(userId);
@@ -273,8 +273,8 @@ class UserService implements UserServiceInterface {
 
         const comparePassword= await bcrypt.compare(passString,user.password)
         
-        console.log(user)
-        console.log(comparePassword,this.password,user.password,passString)
+        /* console.log(user)
+        console.log(comparePassword,this.password,user.password,passString) */
         if(!comparePassword) throw new Error('credentials: Invalid password');
 
         

@@ -8,6 +8,7 @@ import { useSocket } from '../../context/SocketContext';
 import MarkdownEditor from './Markdown';
 import PostEditor from './CreatePostForm';
 import { usePostsStore } from '@/app/store/postStore';
+import { useUserStore } from '@/app/store/userStore';
 
 
 export default function CreatePostModal() {
@@ -17,8 +18,8 @@ export default function CreatePostModal() {
   
   const [isOpen, setIsOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '' });
-  const userContext = useUser()
-  const {setPosts,posts} = useUser()
+  const userContext = useUserStore()
+  const {setPosts,posts} = usePostsStore()
   const socketContext = useSocket()
   
   const {addPost} = usePostsStore()

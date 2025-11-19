@@ -6,16 +6,20 @@ import { useSocket } from "@/app/context/SocketContext";
 import { addCommentToPost } from "@/app/actions/posts";
 import { usePostsStore } from "@/app/store/postStore";
 import CommentItem from "./CommentItem";
+import { useUserStore } from "@/app/store/userStore";
 
 const INITIAL_LIMIT = 3;  
 const LOAD_MORE = 3;
 
-const CommentsList = ({ c, showComments, post }) => {
+/**
+ * components
+ */
+const CommentsList = ({ c, showComments, post }:{c:any,showComments:boolean,post:any}) => {
   const [commentText, setCommentText] = useState("");
   const [limit, setLimit] = useState(INITIAL_LIMIT);
 
   const { addComment } = usePostsStore();
-  const userContext = useUser();
+  const userContext = useUserStore();
   const socketContext = useSocket();
 
   if (!userContext) return null;
@@ -79,7 +83,7 @@ const CommentsList = ({ c, showComments, post }) => {
 
           {/* Lista de comentarios */}
           <div className="mt-3 space-y-2">
-            {visibleComments.map((comment) => (
+            {visibleComments.map((comment:any) => (
               <CommentItem post={post} key={comment._id} c={comment} />
             ))}
           </div>

@@ -11,7 +11,7 @@ await connectDB()
 
 
 
-export async function login(state: FormState, formData: FormData) {
+export async function login(state: FormState, formData: FormData):Promise<FormState> {
 
   console.log(formData.get("email"))
   try {
@@ -36,14 +36,17 @@ export async function login(state: FormState, formData: FormData) {
 
     const user = await userService.login()
 
-    if(!user) return 
+    if(!user) throw new Error("User not found");
+    
 
     // 3️⃣ Crear sesión (ej. guardada en cookie)
     const token = await createSession({
       ...user,
      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 días expiresAt:
     })
-
+    
+    if(!token) throw new Error("cant access cookie session");
+    
     return {
       data:user,
       token

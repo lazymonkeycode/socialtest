@@ -8,7 +8,16 @@ import { likePost as likePostAction,deletePost as deletePostAction,addCommentToP
 import { followUser } from "@/app/actions/users";
 import { usePostsStore } from "@/app/store/postStore";
 import CommentsList from "./PostCommentList";
+import { useUserStore } from "@/app/store/userStore";
+import Post from "@/lib/database/schemas/post";
+import { PostActions } from "./PostActions";
 
+
+
+
+/**
+ * component
+ */
 export default function PostCard({ post }: { post: any }) {
 
   const {deletePost,likePost,editPost,posts} = usePostsStore()
@@ -19,7 +28,7 @@ export default function PostCard({ post }: { post: any }) {
 
   const popupRef = useRef<HTMLDivElement | null>(null);
   const optionsRef = useRef<HTMLDivElement | null>(null); // 🆕 ref para popup de opciones
-  const userContext = useUser();
+  const userContext = useUserStore();
   const socketContext = useSocket();
 
   const [isFollowing, setIsFollowing] = useState(
@@ -228,27 +237,15 @@ export default function PostCard({ post }: { post: any }) {
       )}
 
       {/* Acciones */}
-      <div className="flex justify-between text-gray-500 mt-4 text-sm">
-        <button
-          onClick={handleLike}
-          className={`flex items-center gap-1 transition transform ${
-            animateLike ? "scale-125" : "scale-100"
-          } ${liked ? "text-red-500" : "hover:text-blue-500"}`}
-        >
-          {liked ? "❤️" : "👍"} {liked ? "Te gusta" : "Me gusta"}
-        </button>
-        {post.likes} likes
-
-        <button
-          onClick={() => setShowComments((prev) => !prev)}
-          className="hover:text-blue-500 transition"
-        >
-          💬 Comentarios ({post.totalComments})
-        </button>
-
-        <button className="hover:text-blue-500 transition">↗️ Compartir</button>
-      </div>
-
+      
+      <PostActions
+        handleLike={handleLike}
+        liked={liked}
+        setShowComments={setShowComments}
+        totalComments={post.totalComments}
+        likes={post.likes}
+        animateLike={animateLike}
+      ></PostActions>
       {/* Sección de comentarios */}
       <CommentsList c={post.comments}  post={post} showComments={showComments}></CommentsList>
     </div>
@@ -256,30 +253,3 @@ export default function PostCard({ post }: { post: any }) {
 }
 
 
-
-
-const PostActions = ({handleLike,liked,setShowComments,totalComments,likes,animateLike})=>{
-
-
-  return ( <div className="flex justify-between text-gray-500 mt-4 text-sm">
-        <button
-          onClick={handleLike}
-          className={`flex items-center gap-1 transition transform ${
-            animateLike ? "scale-125" : "scale-100"
-          } ${liked ? "text-red-500" : "hover:text-blue-500"}`}
-        >
-          {liked ? "❤️" : "👍"} {liked ? "Te gusta" : "Me gusta"}
-        </button>
-        {likes} likes
-
-        <button
-          onClick={() => setShowComments((prev:any) => !prev)}
-          className="hover:text-blue-500 transition"
-        >
-          💬 Comentarios ({totalComments})
-        </button>
-
-        <button className="hover:text-blue-500 transition">↗️ Compartir</button>
-      </div>
-)
-}

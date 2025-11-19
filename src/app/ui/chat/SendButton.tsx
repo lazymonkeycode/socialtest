@@ -54,7 +54,7 @@ const SendButton = ({
   const socketContext = useSocket();
   if (!socketContext) return null;
 
-  const userContext = useUser();
+  const userContext = useUserStore();
 
   if (!useSocket) return;
 

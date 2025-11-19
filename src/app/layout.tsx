@@ -14,6 +14,11 @@ import { Header } from "./ui/Header";
 
 import FriendsList from "./ui/friends/FriendsList";
 import CallController from "./ui/calls/CallController";
+import Test from "./ui/test";
+
+import { Toaster } from "react-hot-toast";
+import Head from "next/head";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -24,32 +29,26 @@ export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>) { 
+
 
   const user = await getUser()
-  const token = await getToken()
-  //const followers = await getFollowers(String(user?._id))
-  // console.log(token,"tkennnnnnnnnnnnnnnnnnnnnnnnnnnn")
-  // console.log(user,"userrrrrrrrrrrrrrrrrrrrrrrrrr")
-  //console.log(user,"desde rooot")
+  const token = await getToken() 
+  const friends =[]
+  
+  //console.log(user,token)
+ 
   return (
     <html lang="en">
       <body>
-
-        <UserProvider user={user}
-        
-        token={token}
-        >
-
-         
-          <SocketContextProvider>
-             {user && <Header></Header>}
-            {children}
-            <CallController></CallController>
+        <SocketContextProvider user={user} token={token}>
+          <Header></Header>
+           {children}
+          
             <FriendsList></FriendsList>
-          </SocketContextProvider>
-        </UserProvider>
 
+        </SocketContextProvider>
+         <Toaster position="bottom-right" />
       </body>
     </html>
   );

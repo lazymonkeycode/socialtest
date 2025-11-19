@@ -5,7 +5,8 @@ import { useUser } from "@/app/context/UserContext";
 import CallUI from "../chat/call/CallModal";
 import FriendRequest from "@/lib/database/schemas/friendRequest";
 import { useCallStore } from "@/app/store/callStore";
-
+import { useUserStore } from "@/app/store/userStore";
+import { useFriendsStore } from "@/app/store/friendsStore";
 
 interface SignalingSocket {
   emit: (event: string, payload: any) => void;
@@ -36,35 +37,18 @@ const CallController = () => {
 
   const {setPC,pc,isCallModalOpen,
     callState,
-    setIsCallModalOpen,targetUser,setTargetUser,setIncomingCall,incomingCall,setCallState,endCall} = useCallStore()
+    setIsCallModalOpen,targetUser,setTargetUser,setIncomingCall,incomingCall,
+    pcRef,
+    setCallState,endCall,createPeerConnection} = useCallStore()
 
   const targetId = targetUser ? targetUser._id : ""
     
    const [modalOpen, setModalOpen] = useState(false);
  
   const SocketContext = useSocket() ;
-  const socket: SignalingSocket | null = SocketContext?.socket?.current ?? null;
-  const userContext = useUser();
-
-  //local refss
-  const localVideoRef = useRef<HTMLVideoElement | null>(null);
- 
-  //remote refs
-  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
- 
-
-  const localStreamRef = useRef<MediaStream | null>(null);
-const remoteStreamRef = useRef<MediaStream | null>(null);
-
-  /* const [incomingCall, setIncomingCall] = useState<CallMadePayload | null>(null);
-  const [inCall, setInCall] = useState(false);
-
-  const myId = userContext!.currentUser!._id;
-   */
-  //const isSender = myId === senderId;
-  const [_username,setUsername]= useState(targetUser && targetUser.username)
-  const [userId,setUserId] = useState(targetId)
- 
+  const socket = SocketContext?.socket?.current ?? null;
+  const userContext = useUserStore();
+    const {isFriendOnline,getFriendById} = useFriendsStore()
     console.log("petes!")
 
 
@@ -77,60 +61,80 @@ const remoteStreamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     if (!socket) return;
+     ///if (!pc || !incomingCall) return;
+
 
     const onCallMade = (payload: CallMadePayload) => {
       
       console.log(payload,"no se que es estooooooooo")
+     
       setIsCallModalOpen(true)
+     // console.log(SocketContext.onlineFriends,userContext?.friends,SocketContext.offlineFriends)
 
-      console.log(SocketContext.onlineFriends,userContext?.friends,SocketContext.offlineFriends)
-
-      const connectedUser = SocketContext.onlineFriends.find((f)=>payload.from===f._id)
-      if(!connectedUser) {
+      const connectedUser =  getFriendById(payload.from)
+      
+      if(!connectedUser || !connectedUser.isConnected) {
         console.log("usuario "+payload.from+" no conectado!");
         return
       }
+      
       setTargetUser({
         _id:connectedUser._id,
         username:connectedUser.username,
         avatar :connectedUser.avatar
       })
+
+       
       setCallState("ringing")
       console.log("Incoming call from:", payload.from);
       setIncomingCall(payload);
+
+       const newPC = createPeerConnection(payload.from, socket,String(userContext?.currentUser?._id));
+        setPC(newPC);
     };
 
 
     const onEndCall = (payload:any) => {
       
-      /* console.log(payload,"asdjadhakjsdhaksjd")
+      console.log("ending call from payload "+payload.from)
+      console.log(payload,"asdjadhakjsdhaksjd")
       setIsCallModalOpen(false)
-
-     
       
       setTargetUser(null)
       setCallState("idle")
      // console.log("Incoming call from:", payload.from);
-      setIncomingCall(null); */
+      setIncomingCall(null); 
     };
 
     const onCallAnswered = async ({ answer }: CallAnsweredPayload) => {
-      console.log("peer connection ",pc)
-      if(!pc) return null
+
+    
+    
       console.log("Call answered received!");
       try {
-        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+
+          console.log("peer connection ",pc)
+      console.log(pcRef.current,"asdajksdhaksjdasdd")
+       const connection = pcRef.current;
+    if (!connection) {
+       console.error("PC is null in call-answered");
+       throw new Error("apcc es nullllll");
+       
+    }
+        await connection.setRemoteDescription(new RTCSessionDescription(answer));
         console.log("Remote description set successfully!");
         setCallState("inCall")
         //setInCall(true);
       } catch (err) {
         console.error("Error setting remote description:", err);
+        endCall(socket,String(targetUser?._id))
       }
     };
 
     const onIceCandidate = async ({ candidate }: IceCandidatePayload) => {
 
       if(!pc) return 
+      
       if (candidate) {
         console.log("Adding ICE candidate:", candidate);
         try {
@@ -145,45 +149,18 @@ const remoteStreamRef = useRef<MediaStream | null>(null);
     socket.on("call-made", onCallMade);
     socket.on("call-answered", onCallAnswered);
     socket.on("ice-candidate", onIceCandidate);
- /*  socket.on("end-call", onEndCall); */
+  socket.on("end-call", onEndCall); 
 
     return () => {
       socket.off("call-made", onCallMade);
       socket.off("call-answered", onCallAnswered);
       socket.off("ice-candidate", onIceCandidate);
-      /* socket.off("end-call", onEndCall); */
+      socket.off("end-call", onEndCall); 
     };
-  }, [socket]);
+  }, [/* socket,SocketContext,pcRef.current */]);
 
 
-  /* const answerCall = async () => {
-
-
-    console.log("Answer button clicked");
-    if (!incomingCall || !socket) {
-      console.log("No incoming call or socket not ready");
-      return;
-    }
-
-    peerConnection.current = createPeerConnection(incomingCall.from);
-
-    try {
-      console.log("Setting remote description with offer:", incomingCall.offer);
-      await peerConnection.current.setRemoteDescription(new RTCSessionDescription(incomingCall.offer));
-
-      const answer = await peerConnection.current.createAnswer();
-      await peerConnection.current.setLocalDescription(answer);
-      console.log("Local description (answer) set successfully","targetId",targetId,"fromId",myId);
-
-      socket.emit("answer-call", { to: targetId, fromId: myId, answer });
-      console.log("Answer sent!");
-      setIncomingCall(null);
-      setInCall(true);
-    } catch (err) {
-      console.error("Error answering call:", err);
-    }
-  }; */
-
+  
 
 
   return (

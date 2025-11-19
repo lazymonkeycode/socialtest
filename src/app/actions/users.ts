@@ -8,7 +8,7 @@ import UserService from "../service/User";
 
 import { PayloadUser } from "../types/users";
 
-
+import { User } from "../types/users";
 
 
 
@@ -30,21 +30,22 @@ export async function getUserRooms(userId:string)  {
 }
 
 
-export async function getConnectedFriends(userId:string)  {
+export async function getConnectedFriends(userId:string):Promise<{data:User[]}|null>  {
  
   try {
     const userServicie = new UserService({_id:userId})
     
-    const friendRequest = await userServicie.getConnectedFriends()
+    const onlineFriends = await userServicie.getConnectedFriends()
 
-    return {data:friendRequest}
+    return {data:onlineFriends}
   } catch (error) {
     console.log(error,"Error sending friend request")
+    return null
   }
     
 }
 
-export async function getDisconnectedFriends(userId:string)  {
+export async function getDisconnectedFriends(userId:string):Promise<{data:User[]}|null>  {
  
   try {
     const userServicie = new UserService({_id:userId})
@@ -53,10 +54,11 @@ export async function getDisconnectedFriends(userId:string)  {
 
     console.log(friendRequest,"disconnected friends")
     return {
-      data:friendRequest
+      data:friendRequest.friends
     }
   } catch (error) {
     console.log(error,"Error sending friend request")
+    return null
   }
     
 }
@@ -201,23 +203,16 @@ export async function getUserById(userId:string) {
     
 }
 
-export async function getUser() {
+export async function getUser():Promise<any|null> {
  
   const cookie = await cookies()
   const session = cookie.get('session')?.value
     
   if(!session) return null
 
- // console.log(session,"sessionnnnnnnnnnnnnnnnnnnnnnnnnnnnn")
-    const payload = await decrypt(session)
-
+   const payload = await decrypt(session)
 
     if(!payload?._id) return null
-
-
-     // const user = await pb.collection('users').getOne(payload?.id, { cache: 'no-store',  $cancelKey: null, // ✅ disables auto-cancellation});
-
-      //console.log(user,"Fetched User in getUser Action")
 
     return payload
     
@@ -241,8 +236,6 @@ export async function getVerifyUser() {
   if(!session) return null
 
     const payload = await decrypt(session ) as PayloadUser
-
-   // console.log(payload,"asdasdhaksjdhasdkjashdkajsdhaksjdhaksdjahskjashdkajsdh")
 
     if(!payload?.id) return null
       

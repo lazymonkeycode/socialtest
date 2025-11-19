@@ -25,7 +25,7 @@ export async function deleteSession() {
   return null
 }
 
-export async function createSession(payload: SessionPayload) {
+export async function createSession(payload: SessionPayload):Promise<string|null> {
 
   
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -40,6 +40,12 @@ export async function createSession(payload: SessionPayload) {
     sameSite: 'lax',
     path: '/',
   })
+
+  const token = cookieStore.get("session")
+  if(token) return token?.value
+
+  return null
+   
 }
 
  
