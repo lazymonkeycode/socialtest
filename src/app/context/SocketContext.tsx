@@ -1,4 +1,5 @@
 "use client";
+
 import React, {
   createContext,
   useState,
@@ -6,24 +7,26 @@ import React, {
   useContext,
   ReactNode,
   useEffect,
+  useMemo,
 } from "react";
-import { useUser } from "./UserContext";
-import io, { Socket } from "socket.io-client";
 
-import socketService from "../service/socket";
 import { usePostsStore } from "../store/postStore";
-import { SocketContextType } from "../types/socket";
-import { User } from "../types/users";
 import { useNotificationsStore } from "../store/notificationStore";
-import { addCommentToPost } from "../actions/posts";
 import { useUserStore } from "../store/userStore";
 import { useFriendsStore } from "../store/friendsStore";
+
+import socketService from "../service/socket";
+import toast from "react-hot-toast";
+
+import { FriendsEvents } from "./socket/Friends";
 import { NotificationEvents } from "./socket/Notifications";
 import { MessagesEvents } from "./socket/Message";
 import { PostEvents } from "./socket/Posts";
-import { FriendsEvents } from "./socket/Friends";
 
-import toast from "react-hot-toast";
+import { Socket } from "socket.io-client";
+import { User } from "../types/users";
+
+import { SocketContextType } from "../types/socket";
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
@@ -32,28 +35,18 @@ export const SocketContextProvider: React.FC<{
   user: any;
   token: string | null;
 }> = ({ children, user, token }) => {
-  /**
-   * estados
-   */
   const [onlineUsers, setOnlineUsers] = useState<User[]>([]);
   const [online, setOnline] = useState<boolean>(false);
+
   const socket = useRef<Socket | null>(null);
-  const { addNotification, setNotifications, notifications } = useNotificationsStore();
-  const { addPost, addComment } = usePostsStore();
-  const { friends, addFriend, removeFriend } = useFriendsStore();
-  const { setUser, setToken, currentUser } = useUserStore();
+
+  const { addFriend, removeFriend } = useFriendsStore();
+  const { setUser, setToken } = useUserStore();
 
   /**
-   * logica component
+   * Conexión inicial del socket (solo una vez)
    */
- 
-  
- /*  
-  setToken(token ?? ""); */
-
   useEffect(() => {
-    
-    //console.log(user,token)
     if (!user || !token) return;
 
     setUser(user);
@@ -61,56 +54,58 @@ export const SocketContextProvider: React.FC<{
 
     socketService.onConnectionError = () => {
       setOnline(false);
-      
-      
-      toast.error("Error al intentar conectarse al servidor!:fuera de servicio");
+      toast.error("Error al conectarse al servidor");
     };
 
     socketService.onDisconnection = () => {
       setOnline(false);
-      
-      toast.error("No tienes conexion con el servidor");
+      toast.error("Desconectado del servidor");
     };
+
     socketService.onConnectionSuccess = () => {
       setOnline(true);
-      //console.log("asdkjahsdkjjashdkjasdasd");
     };
 
     socketService.connect(token);
-
     socket.current = socketService.getSocket();
 
-     socketService.on("user-connected", (data) => {
-        console.log(data, "datos del socket connecado");
-
-        //setOnlineUsers([data, ...onlineUsers]);
-      }); 
-
-
-    socketService.on("friend-connected", (data) => {
+    // Handlers
+    const handleFriendConnected = (data: User) => {
       addFriend(data);
-    });
+    };
 
-    socketService.on("friend-disconnected", (data) => {
+    const handleFriendDisconnected = (data: { _id: string }) => {
       removeFriend(data._id);
-    });
+    };
 
-
-   
+    // Attach listeners
+    
+    // Cleanup
+    return () => {
+      
+    };
   }, []);
 
+  /**
+   * Memorizar el value del provider (evita re-renders innecesarios)
+   */
+  const value = useMemo(
+    () => ({
+      onlineUsers,
+      socket,
+      online,
+    }),
+    [onlineUsers, online]
+  );
+
   return (
-    <SocketContext.Provider
-      value={{
-        onlineUsers,
-        socket,
-        online,
-      }}
-    >
-      <FriendsEvents></FriendsEvents>
-      <NotificationEvents></NotificationEvents>
-      <MessagesEvents></MessagesEvents>
-      <PostEvents></PostEvents>
+    <SocketContext.Provider value={value}>
+      {/* Estos componentes ya usan socket internamente, pero NO causan rerender del provider */}
+      <FriendsEvents />
+      <NotificationEvents />
+      <MessagesEvents />
+      <PostEvents />
+
       {children}
     </SocketContext.Provider>
   );
@@ -118,10 +113,8 @@ export const SocketContextProvider: React.FC<{
 
 export const useSocket = () => {
   const context = useContext(SocketContext);
-  if (context === undefined) {
-    throw new Error(
-      "useSocket must be used within a SocketProvider"
-    );
+  if (!context) {
+    throw new Error("useSocket must be used inside SocketContextProvider");
   }
   return context;
 };

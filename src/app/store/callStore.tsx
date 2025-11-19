@@ -217,7 +217,7 @@ export const useCallStore = create<CallStore>((set, get) => ({
   // BASE FLAGS
   // =========================================
   micEnabled: true,
-  camEnabled: true,
+  camEnabled: false,
   screenEnabled: true,
 
   volume: 1,
@@ -285,6 +285,7 @@ export const useCallStore = create<CallStore>((set, get) => ({
       isCallModalOpen: false,
     });
 
+    if(!socket) return
     socket.emit("end-call", { to: targetId });
   },
 
@@ -480,7 +481,7 @@ export const useCallStore = create<CallStore>((set, get) => ({
 
       if (event.track.kind === "audio") {
         if (remoteAudioRef.current) remoteAudioRef.current.srcObject = stream;
-
+        
         // detector de voz remoto
         const audioTrack = stream.getAudioTracks()[0];
         if (audioTrack) {

@@ -45,8 +45,9 @@ export default async function RootLayout({
           <Header></Header>
            {children}
           
-            <FriendsList></FriendsList>
 
+            <FriendsList></FriendsList>
+          <CallController></CallController>
         </SocketContextProvider>
          <Toaster position="bottom-right" />
       </body>

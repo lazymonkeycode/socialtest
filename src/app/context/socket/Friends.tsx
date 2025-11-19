@@ -67,6 +67,9 @@ export const FriendsEvents: React.FC<{}> = ({}) => {
     /**
      * firend evetns
      */
+socket.current.on("friend-connected", (data) => {
+      addFriend(data)
+    });
 
     socket.current.on("friend-unfriended", (data) => {
       removeFriend(data.friendId)

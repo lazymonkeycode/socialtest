@@ -2,7 +2,8 @@ import { useSocket } from "@/app/context/SocketContext";
 import { useUser } from "@/app/context/UserContext";
 import { useCallStore } from "@/app/store/callStore";
 import { useUserStore } from "@/app/store/userStore";
-import React, { useContext } from "react";
+import React, { useContext,useRef } from "react";
+import WebRTCClient from "@/lib/WebRtc";
 
 const CallButton = ({ friend }: { friend: any }) => {
   const {
@@ -38,6 +39,8 @@ const CallButton = ({ friend }: { friend: any }) => {
   } = useCallStore();
   const SocketContext = useSocket();
   const userContext = useUserStore();
+  const {currentUser} = userContext
+ const clientRef = useRef<WebRTCClient | null>(null);
 
   if (!SocketContext.online || !userContext || !userContext.currentUser || !userContext.currentUser._id)
     return;
@@ -55,87 +58,86 @@ const CallButton = ({ friend }: { friend: any }) => {
         
       }
 
-      const pc = createPeerConnection(
-        String(friend._id),
-        socket,
-        String(userContext.currentUser?._id)
-      );
-      setPC(pc);
+       
+        clientRef.current = new WebRTCClient({
+          socket,
+          myId: currentUser?._id!,
+          remoteId:String( incomingCall?.from),
+          onRemoteStream: (stream,kind,label) => {
+            
+            if (kind === "video") {
+              if (label.toLowerCase().includes("screen")) {
+                if (remoteScreenRef.current)
+                  remoteScreenRef.current.srcObject = stream;
+              } else {
+                if (remoteCamRef.current) remoteCamRef.current.srcObject = stream;
+              }
+            }
+      
+            if (kind === "audio") {
+              if (remoteAudioRef.current) remoteAudioRef.current.srcObject = stream;
+              
+              // detector de voz remoto
+              const audioTrack = stream.getAudioTracks()[0];
+              if (audioTrack) {
+                const audioContext = new AudioContext();
+                const source = audioContext.createMediaStreamSource(
+                  new MediaStream([audioTrack])
+                );
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 512;
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      
+                const detectVoice = () => {
+                  analyser.getByteFrequencyData(dataArray);
+                  const sum = dataArray.reduce((a, b) => a + b, 0);
+                  const avg = sum / dataArray.length;
+                  const isSpeaking = avg > 10; /* 
+                setRemoteSpeaking(isSpeaking);
+                requestAnimationFrame(detectVoice); */
+                  console.log("is speaking");
+                };
+      
+                detectVoice();
+              }
+            }
+          
+          
+          },
+          onLocalStream: (stream,info) => {
+      
+             if (info.isCamera && localCamRef.current) {
+          localCamRef.current.srcObject = stream;
+        }
+      
+        if (info.isScreen && localScreenRef.current) {
+          localScreenRef.current.srcObject = stream;
+        }
+      
+        if (info.hasAudio && localAudioRef.current) {
+          localAudioRef.current.srcObject = stream;
+        }
+          },
+        });
+      
+        
+        
+        
+        setPC(clientRef.current.createPeerConnection())
+      
+      
 
-      let micStream: MediaStream | null = null;
+  /*     let micStream: MediaStream | null = null;
       let displayStream: MediaStream | null = null;
       let camStream: MediaStream | null = null;
-
+ */
       // --- Pantalla ---
 
-      try {
-        displayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: true,
-        });
-        setScreenStream(displayStream);
-
-        displayStream
-          .getTracks()
-          .forEach((t) => pc!.addTrack(t, displayStream!));
-        if (localScreenRef.current)
-          localScreenRef.current.srcObject = displayStream;
-        console.log("Local displayStream obtained:", displayStream);
-      } catch (err) {
-        console.warn("Could not get display media:", err);
-      }
-
-      // --- Cámara ---
-
-      if (camEnabled) {
-        try {
-          camStream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-          });
-          setCamStream(camStream);
-          camStream.getTracks().forEach((t) => pc!.addTrack(t, camStream!));
-          if (localCamRef.current) localCamRef.current.srcObject = camStream;
-          console.log("Local camera obtained:", camStream);
-        } catch (err) {
-          console.warn("Could not get camera:", err);
-        }
-      }
-
-      if (micEnabled) {
-        // --- Micrófono ---
-
-        try {
-          micStream = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-          });
-          setMicStream(micStream);
-          micStream
-            .getAudioTracks()
-            .forEach((t) => pc!.addTrack(t, micStream!));
-          if (localAudioRef.current)
-            localAudioRef.current.srcObject = micStream;
-          console.log("Local microphone obtained:", micStream);
-        } catch (err) {
-          console.warn("Could not get microphone:", err);
-        }
-      }
       // --- Crear offer si hay al menos un track ---
-      const hasTracks = [displayStream, camStream, micStream].some(
-        (s) => s && s.getTracks().length > 0
-      );
-      if (!hasTracks) {
-        console.warn("No local tracks available, call not started");
-        return;
-      }
+     if(clientRef.current.hasTracks()) throw new Error("no tracks to send ea");
+     
 
-      const offer = await pc!.createOffer();
-      await pc!.setLocalDescription(offer);
-      console.log("Offer created and local description set");
-
-      socket.emit("call-user", {
-        to: String(friend?._id),
-        fromId: userContext.currentUser?._id,
-        offer,
-      });
+      await clientRef.current.createOffer( friend._id,String(userContext.currentUser?._id))
       console.log("Call offer sent!");
 
       setTargetUser({
