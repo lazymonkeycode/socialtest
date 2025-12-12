@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState ,useRef} from "react";
 import { useCallStore } from "@/app/store/callStore";
 import { useSocket } from "@/app/context/SocketContext";
 import { useUser } from "@/app/context/UserContext";
@@ -11,97 +11,35 @@ import InCall from "./InCall";
 
 export default function CallUI() {
   const {
-    localCamRef,
-    localScreenRef,
-    localAudioRef,
+  
     remoteScreenRef,
     setIsCallModalOpen,
     isCallModalOpen,
     camStream,
+    screenEnabled,
     screenStream,
     callState,
-    micStream
+    micStream,
+    pc
   } = useCallStore();
 
   const SocketContext = useSocket();
   const userContext = useUserStore();
 
-
+const localScreenRef = useRef<HTMLVideoElement | null>(null);
+const localCamRef = useRef<HTMLVideoElement | null>(null);
+const localAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
    /*  return () => {}; */
   }, [callState]);
  
-  useEffect(() => {
-    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
-      screenStream,
-      isCallModalOpen,
-      hasRef: !!localScreenRef.current,
-    });
-    
-    if (!screenStream) return;
-    
-    if (localScreenRef.current) {
-      console.log(
-        "[CallUI] asignando localScreenRef.srcObject desde store:",
-        screenStream
-      );
-      localScreenRef.current.srcObject = screenStream;
-    } else {
-      console.log(
-        "[CallUI] localScreenRef.current aún no existe — se intentará asignar desde store.setScreenStream o al montar"
-      );
-    }
-  }, [screenStream, isCallModalOpen]);
-
-
-  
-  useEffect(() => {
-    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
-      micStream,
-      isCallModalOpen,
-      hasRef: !!localAudioRef.current,
-    });
-
-    if (!micStream) return;
-    // si el video está montado, asignar
-    if (localAudioRef.current) {
-      console.log(
-        "[CallUI] asignando localScreenRef.srcObject desde store:",
-        screenStream
-      );
-      localAudioRef.current.srcObject = micStream;
-    } else {
-      console.log(
-        "[CallUI] localmicRef.current aún no existe — se intentará asignar desde store.setmicStream o al montar"
-      );
-    }
-  }, [micStream, isCallModalOpen]);
 
 
 
   useEffect(() => {
-    console.log("[CallUI] efecto screenStream/isCallModalOpen", {
-      camStream,
-      isCallModalOpen,
-      hasRef: !!localAudioRef.current,
-    });
-
-    if (!camStream) return;
-    // si el video está montado, asignar
-    if (localCamRef.current) {
-      console.log(
-        "[CallUI] asignando localScreenRef.srcObject desde store:",
-        camStream
-      );
-     
-      localCamRef.current.srcObject = camStream;
-    } else {
-      console.log(
-        "[CallUI] localmicRef.current aún no existe — se intentará asignar desde store.setmicStream o al montar"
-      );
-    }
-  }, [camStream, isCallModalOpen]);
+   
+  }, [ isCallModalOpen,pc]);
 
 
   /* useEffect(() => {
@@ -129,11 +67,11 @@ export default function CallUI() {
   
   const closeModal = () => setIsCallModalOpen(false);
   if (callState == "inCall") {
-    console.log(remoteScreenRef, localScreenRef);
+   // console.log(remoteScreenRef, localScreenRef);
   }
  
   if (callState == "ringing") {
-    console.log("ringggggggggg",remoteScreenRef, localScreenRef);
+   // console.log("ringggggggggg",remoteScreenRef, localScreenRef);
   }
 
   
@@ -145,7 +83,7 @@ export default function CallUI() {
           <div className="bg-white/10 border border-white/20 rounded-2xl p-6 shadow-xl backdrop-blur-xl w-[360px] text-center text-white">
             {/* --- Estado de llamada --- */}
            
-           <Calling></Calling>
+           <Calling localScreenRef={localScreenRef}></Calling>
 
             <Ringing></Ringing>
 

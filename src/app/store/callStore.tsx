@@ -1,16 +1,78 @@
 import { create } from "zustand";
 import React from "react";
 import { Socket } from "socket.io-client";
-
+import WebRTCClient from "@/lib/webrtc2";
 // ============================
 // TYPES
 // ============================
+// Transceivers
+interface Transceivers {
+  micTransceiver: RTCRtpTransceiver | null;
+  camVideoTransceiver: RTCRtpTransceiver | null;
+  screenVideoTransceiver: RTCRtpTransceiver | null;
+}
+interface MediaDevicesConfig {
+  audio: MediaTrackConstraints;
+  video: MediaTrackConstraints;
+  screen: DisplayMediaStreamOptions["video"];
+}
+
+export const resolutionPresets: Record<
+  VideoResolutionPreset,
+  { width: number; height: number }
+> = {
+  "360p": { width: 640, height: 360 },
+  "480p": { width: 854, height: 480 },
+  "720p": { width: 1280, height: 720 },
+  "1080p": { width: 1920, height: 1080 },
+  "4k": { width: 3840, height: 2160 },
+};
+export type VideoResolutionPreset =
+  | "360p"
+  | "480p"
+  | "720p"
+  | "1080p"
+  | "4k";
 interface CallMadePayload {
   from: string;
   offer: RTCSessionDescriptionInit;
 }
+export interface VideoConstraints {
+  width?: number;
+  height?: number;
+  frameRate?: number;
+  facingMode?: "user" | "environment";
+  preset?: VideoResolutionPreset;
+}
 
-interface CallStore {
+export interface AudioConstraints {
+  echoCancellation?: boolean;
+  autoGainControl?: boolean;
+  noiseSuppression?: boolean;
+  sampleRate?: number;
+  channelCount?: number;
+}
+interface CallStore extends Transceivers {
+
+
+    videoConstraints: VideoConstraints;
+  audioConstraints: AudioConstraints;
+
+  // setters
+  setVideoConstraints: (c: VideoConstraints) => void;
+  setAudioConstraints: (c: AudioConstraints) => void;
+
+   // Transceivers
+
+
+ // Config
+  config: MediaDevicesConfig;
+
+  
+    // Actions
+ toggleMic: () => Promise<void>;
+  toggleCam: () => Promise<void>;
+  toggleScreen: () => Promise<void>; 
   camStream: MediaStream | null;
   setCamStream: (s: MediaStream) => void;
 
@@ -31,6 +93,7 @@ interface CallStore {
   setRemoteSpeaking: (speaking: boolean) => void;
   remoteSpeaking: boolean;
 
+   rtcClientRef: React.RefObject<WebRTCClient | null>;
   // DOM refs
 
   localScreenRef: React.RefObject<HTMLVideoElement | null>;
@@ -70,9 +133,7 @@ interface CallStore {
   camEnabled: boolean;
   screenEnabled: boolean;
 
-  toggleMic: () => void;
-  toggleCam: () => void;
-  toggleScreen: () => void;
+  
 
   speaking: boolean;
   volume: number;
@@ -129,6 +190,197 @@ export const useCallStore = create<CallStore>((set, get) => ({
   /**!SECTION
    * call store
    */
+ setVideoConstraints: (c) =>
+  set((state) => {
+    let updated = { ...state.videoConstraints, ...c };
+
+    if (c.preset) {
+      const r = resolutionPresets[c.preset];
+      updated.width = r.width;
+      updated.height = r.height;
+    }
+
+    return { videoConstraints: updated };
+  }),
+  setAudioConstraints: (c) =>
+    set((state) => ({
+      audioConstraints: { ...state.audioConstraints, ...c },
+    })),
+    videoConstraints: {
+    width: 1280,
+    height: 720,
+    frameRate: 30,
+    facingMode: "user",
+  },
+
+  audioConstraints: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+
+   // Default constraints (tipado)
+  config: {
+    audio: {
+      noiseSuppression: true,
+      echoCancellation: true,
+      autoGainControl: false,
+      sampleRate: 48000,
+    },
+    video: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      frameRate: { ideal: 30 },
+    },
+    screen: {
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+      frameRate: 30,
+      cursor: "always",
+    },
+  },
+
+
+    toggleMic: async () => {
+    const state = get();
+    const pc = state.pc;
+    
+    console.log(pc,"n queasdjashdkjasd")
+    if (!pc) return;
+     console.log("no existe pcccccccccccc!",pc) 
+    
+     // Apagar el micrófono
+    if (state.micEnabled && state.micStream) {
+      state.micStream.getTracks().forEach((t) => t.stop());
+      state.micTransceiver?.sender.replaceTrack(null);
+
+      set({ micEnabled: false, micStream: null });
+      return;
+    }
+
+    // Encender micrófono
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: state.config.audio,
+      video: false,
+    });
+    const track = stream.getAudioTracks()[0];
+
+    if (state && state.micTransceiver) {
+      await state?.micTransceiver.sender.replaceTrack(track);
+    } else {
+      const trans = pc.addTransceiver(track, { direction: "sendrecv" });
+      set({ micTransceiver: trans });
+    }
+
+    set({ micEnabled: true, micStream: stream });
+  },
+
+  // =====================================
+  // 📷 CAMERA
+  // =====================================
+  toggleCam: async () => {
+    const state = get();
+    const pc = state.pc;
+    if (!pc) return;
+    
+    const client = state.rtcClientRef.current
+
+    if(!client) return 
+
+
+    const camTranseiver = client.getCamTranseriver()
+
+    
+    // Apagar cámara
+    if (state.camEnabled && state.camStream) {
+      console.log("disabling cam")
+      state.camStream.getTracks().forEach((t) => t.stop());
+    //await  state.camVideoTransceiver?.sender.replaceTrack(null);
+      await camTranseiver?.sender.replaceTrack(null)
+
+      set({ camEnabled: false, camStream: null });
+      return;
+    }
+
+    console.log("enabling campp ")
+    // Encender cámara
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: state.config.video,
+      audio: false,
+    });
+    const track = stream.getVideoTracks()[0];
+
+    if (state.camVideoTransceiver) {
+   //   await state.camVideoTransceiver.sender.replaceTrack(track);
+      await camTranseiver?.sender.replaceTrack(track)
+
+
+      try { if (camTranseiver) {
+  camTranseiver.direction = "sendrecv";
+}
+ } catch(e){ /* algunos browsers no permiten */ }
+
+    } else {
+      const trans = pc.addTransceiver(track, { direction: "sendrecv" });
+      set({ camVideoTransceiver: trans });
+    }
+
+    console.log(camTranseiver)
+
+    set({ camEnabled: true, camStream: stream });
+  },
+
+  // =====================================
+  // 🖥 SCREEN SHARE
+  // =====================================
+  toggleScreen: async () => {
+    const state = get();
+    const pc = state.pc;
+    if (!pc) return;
+
+    const client = state.rtcClientRef.current
+
+    const screenTranseiver = await client?.getScreenTranseriver()
+    console.log(screenTranseiver)
+    // Apagar pantalla
+    if (state.screenEnabled && state.screenStream) {
+      state.screenStream.getTracks().forEach((t) => t.stop());
+    
+      await screenTranseiver?.sender.replaceTrack(null)
+      //  state.screenVideoTransceiver?.sender.replaceTrack(null);
+      
+      set({ screenEnabled: false, screenStream: null });
+      return;
+    }
+    
+    // Encender pantalla
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: state.config.screen,
+      audio: false,
+    });
+    
+    const track = stream.getVideoTracks()[0];
+    
+    if (state.screenVideoTransceiver) {
+      //await state.screenVideoTransceiver.sender.replaceTrack(track);
+      await  screenTranseiver?.sender.replaceTrack(track)
+      try { if (screenTranseiver) {
+  screenTranseiver.direction = "sendrecv";
+}
+ } catch(e){ /* algunos browsers no permiten */ }
+    } else {
+      const trans = pc.addTransceiver(track, { direction: "sendrecv" });
+      set({ screenVideoTransceiver: trans });
+    }
+    
+    console.log(screenTranseiver)
+
+    set({ screenEnabled: true, screenStream: stream });
+  }, 
+    // Transceivers
+  micTransceiver: null,
+  camVideoTransceiver: null,
+  screenVideoTransceiver: null,
   
   
   
@@ -216,13 +468,13 @@ export const useCallStore = create<CallStore>((set, get) => ({
   // =========================================
   // BASE FLAGS
   // =========================================
-  micEnabled: true,
+  micEnabled: false,
   camEnabled: false,
-  screenEnabled: true,
+  screenEnabled: false,
 
   volume: 1,
   speaking: false,
-
+/* 
   toggleMic: () => {
     const state = get().micEnabled;
     const stream = get().localStream;
@@ -256,7 +508,7 @@ export const useCallStore = create<CallStore>((set, get) => ({
 
     set({ screenEnabled: !state });
   },
-
+ */
   setVolume: (v) => {
     const remoteAudio = get().remoteAudioRef.current;
     if (remoteAudio) remoteAudio.volume = v;
@@ -300,6 +552,7 @@ export const useCallStore = create<CallStore>((set, get) => ({
       }
       return {};
     }),
+    rtcClientRef: React.createRef<WebRTCClient>(),
   localCamRef: React.createRef<HTMLVideoElement>(),
   setLocalCamRef: (s) =>
     set((state) => {

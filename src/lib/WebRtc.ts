@@ -138,9 +138,13 @@ export default class WebRTCClient {
 
 hasTracks(){
 
+    console.log(this.localStreams)
+   
      const hasTracks = this.localStreams.some(
         (s) => s && s.getTracks().length > 0
       );
+
+      console.log(hasTracks)
       if (!hasTracks) {
         console.warn("No local tracks available, call not started");
         return false
@@ -188,11 +192,11 @@ hasTracks(){
       await this.pc!.setLocalDescription(offer);
       console.log("Offer created and local description set");
 
-      this.socket.emit("call-user", {
+     /*  this.socket.emit("call-user", {
         to,
         fromId,
         offer,
-      });
+      }); */
   }
   // ============================================
   // 🔴 HANDLE ANSWER

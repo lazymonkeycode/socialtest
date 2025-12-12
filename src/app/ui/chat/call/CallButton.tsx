@@ -2,8 +2,9 @@ import { useSocket } from "@/app/context/SocketContext";
 import { useUser } from "@/app/context/UserContext";
 import { useCallStore } from "@/app/store/callStore";
 import { useUserStore } from "@/app/store/userStore";
-import React, { useContext,useRef } from "react";
-import WebRTCClient from "@/lib/WebRtc";
+import React, { useContext, useRef } from "react";
+import WebRTCClient from "@/lib/webrtc2";
+import { MediaManager } from "@/lib/MediaManager";
 
 const CallButton = ({ friend }: { friend: any }) => {
   const {
@@ -16,6 +17,7 @@ const CallButton = ({ friend }: { friend: any }) => {
     remoteScreenRef,
     setRemoteStream,
     remoteCamRef,
+    rtcClientRef,
     remoteStream,
     setLocalScreenRef,
     setLocalCamRef,
@@ -36,77 +38,121 @@ const CallButton = ({ friend }: { friend: any }) => {
     camStream,
     setTargetUser,
     setCallState,
+    toggleMic,
   } = useCallStore();
   const SocketContext = useSocket();
   const userContext = useUserStore();
-  const {currentUser} = userContext
- const clientRef = useRef<WebRTCClient | null>(null);
-
+  const { currentUser } = userContext;
+  const clientRef = useRef<WebRTCClient | null>(null);
+  /* 
   if (!SocketContext.online || !userContext || !userContext.currentUser || !userContext.currentUser._id)
     return;
-
-  console.log(SocketContext.online)
+ */
+  console.log(SocketContext.online);
   // const myId = targetUser?._id;
   const socket = SocketContext.socket.current;
 
   const startCall = async () => {
     try {
       console.log("Starting call...");
+
       if (!socket) {
         console.log("Not sender or socket not ready");
         throw new Error("Socket Unavailable");
-        
       }
 
+      rtcClientRef.current = new WebRTCClient({
+        socket,
+        myId: currentUser?._id!,
+        remoteId: String(friend._id),
+
+onRemoteStream: (stream, kind, label) => {
+  console.log("onRemoteStream:", { kind, label, tracks: stream.getTracks().map(t => t.kind) });
+
+  // Distinción robusta: usar track.getSettings() si querés comprobar de nuevo
+  const track = kind === "audio" ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
+  const settings = track?.getSettings ? track.getSettings() : {};
+  const isScreen = (settings as any).displaySurface !== undefined || label === "screen";
+
+  if (kind === "video") {
+    if (isScreen) {
+      if (remoteScreenRef.current) {
+        remoteScreenRef.current.srcObject = stream;
+        remoteScreenRef.current.play()?.catch(()=>{});
+      } else console.warn("remoteScreenRef no existe aún");
+    } else {
+      if (remoteCamRef.current) {
+        remoteCamRef.current.srcObject = stream;
+        remoteCamRef.current.play()?.catch(()=>{});
+      } else console.warn("remoteCamRef no existe aún");
+    }
+  } else if (kind === "audio") {
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = stream;
+      remoteAudioRef.current.play()?.catch(()=>{});
+    } else console.warn("remoteAudioRef no existe aún");
+  }
+}
+,        /*  onRemoteStream: (stream, kind, label) => {
+          const track =
+            kind === "audio"
+              ? stream.getAudioTracks()[0]
+              : stream.getVideoTracks()[0];
+
+          if (!track) return;
+
+          const settings = track.getSettings();
+          const isScreen = settings.displaySurface !== undefined;
+          const isCamera = kind === "video" && !isScreen;
+          const isMic = kind === "audio";
+
+          console.log("REMOTE TRACK:", {
+            kind,
+            label: track.label,
+            settings,
+            isScreen,
+            isCamera,
+            isMic,
+          });
+
+          // VIDEO
+          if (isCamera && remoteCamRef.current) {
+            remoteCamRef.current.srcObject = stream;
+          }
+
+          if (isScreen && remoteScreenRef.current) {
+            remoteScreenRef.current.srcObject = stream;
+          }
+
+          // AUDIO
+          if (isMic && remoteAudioRef.current) {
+            remoteAudioRef.current.srcObject = stream;
+
+            // ======== DETECTOR DE VOZ ========
+            const audioTrack = track;
+            /* if (audioTrack) {
+      const audioContext = new AudioContext();
+      const source = audioContext.createMediaStreamSource(
+        new MediaStream([audioTrack])
+      );
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 512;
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const detectVoice = () => {
+        analyser.getByteFrequencyData(dataArray);
+        const sum = dataArray.reduce((a, b) => a + b, 0);
+        const avg = sum / dataArray.length;
+        const speaking = avg > 10;
+        console.log("remote speaking:", speaking);
+        requestAnimationFrame(detectVoice);
+      };
+
+      detectVoice();
+    } */
        
-        clientRef.current = new WebRTCClient({
-          socket,
-          myId: currentUser?._id!,
-          remoteId:String( incomingCall?.from),
-          onRemoteStream: (stream,kind,label) => {
-            
-            if (kind === "video") {
-              if (label.toLowerCase().includes("screen")) {
-                if (remoteScreenRef.current)
-                  remoteScreenRef.current.srcObject = stream;
-              } else {
-                if (remoteCamRef.current) remoteCamRef.current.srcObject = stream;
-              }
-            }
-      
-            if (kind === "audio") {
-              if (remoteAudioRef.current) remoteAudioRef.current.srcObject = stream;
-              
-              // detector de voz remoto
-              const audioTrack = stream.getAudioTracks()[0];
-              if (audioTrack) {
-                const audioContext = new AudioContext();
-                const source = audioContext.createMediaStreamSource(
-                  new MediaStream([audioTrack])
-                );
-                const analyser = audioContext.createAnalyser();
-                analyser.fftSize = 512;
-                const dataArray = new Uint8Array(analyser.frequencyBinCount);
-      
-                const detectVoice = () => {
-                  analyser.getByteFrequencyData(dataArray);
-                  const sum = dataArray.reduce((a, b) => a + b, 0);
-                  const avg = sum / dataArray.length;
-                  const isSpeaking = avg > 10; /* 
-                setRemoteSpeaking(isSpeaking);
-                requestAnimationFrame(detectVoice); */
-                  console.log("is speaking");
-                };
-      
-                detectVoice();
-              }
-            }
-          
-          
-          },
-          onLocalStream: (stream,info) => {
-      
-             if (info.isCamera && localCamRef.current) {
+        onLocalStream: (stream, info) => {
+          /*   if (info.isCamera && localCamRef.current) {
           localCamRef.current.srcObject = stream;
         }
       
@@ -116,29 +162,38 @@ const CallButton = ({ friend }: { friend: any }) => {
       
         if (info.hasAudio && localAudioRef.current) {
           localAudioRef.current.srcObject = stream;
-        }
-          },
-        });
-      
-        
-        
-        
-        setPC(clientRef.current.createPeerConnection())
-      
-      
+        } */
+          const store = useCallStore.getState();
 
-  /*     let micStream: MediaStream | null = null;
-      let displayStream: MediaStream | null = null;
-      let camStream: MediaStream | null = null;
- */
-      // --- Pantalla ---
+          if (info.isCamera) {
+            store.setCamStream(stream);
+          }
 
-      // --- Crear offer si hay al menos un track ---
-     if(clientRef.current.hasTracks()) throw new Error("no tracks to send ea");
-     
+          if (info.isScreen) {
+            store.setScreenStream(stream);
+          }
 
-      await clientRef.current.createOffer( friend._id,String(userContext.currentUser?._id))
+          if (info.hasAudio) {
+            store.setMicStream(stream);
+          }
+        },
+      });
+
+      const con = rtcClientRef.current.createPeerConnection(true);
+
+      //toggleMic()
+      setPC(con);
+
+      //   clientRef.current.createTranseivers()
+
+      await rtcClientRef.current.createOffer(
+        friend._id,
+        String(userContext.currentUser?._id)
+      );
       console.log("Call offer sent!");
+
+      /* if(!clientRef.current.hasTracks()) throw new Error("no tracks to send ea");
+       */
 
       setTargetUser({
         _id: friend._id,
@@ -148,7 +203,6 @@ const CallButton = ({ friend }: { friend: any }) => {
 
       setCallState("calling");
       setIsCallModalOpen(true);
-      
     } catch (err) {
       console.error("Error starting call:", err);
     }

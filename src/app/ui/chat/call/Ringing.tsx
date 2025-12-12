@@ -1,19 +1,15 @@
-import React,{useRef} from "react";
+import React, { useRef ,useState,useEffect} from "react";
 import { useCallStore } from "@/app/store/callStore";
 import { useSocket } from "@/app/context/SocketContext";
 import { useUserStore } from "@/app/store/userStore";
-import WebRTCClient from "@/lib/WebRtc";
+import WebRTCClient from "@/lib/webrtc2";
 
 
-/**
- * component
- */
-export default function Ringing({}) {
+export default function Ringing() {
   const { currentUser } = useUserStore();
   const SocketContext = useSocket();
-  const socket = SocketContext.socket.current;
   const clientRef = useRef<WebRTCClient | null>(null);
-
+  
   const {
     localCamRef,
     remoteCamRef,
@@ -21,133 +17,181 @@ export default function Ringing({}) {
     localAudioRef,
     remoteScreenRef,
     remoteAudioRef,
-    setIsCallModalOpen,
-    isCallModalOpen,
     incomingCall,
     targetUser,
-    camStream,
-    screenStream,
-    micEnabled,
-    camEnabled,
-    screenEnabled,
-    toggleMic,
-    toggleCam,
-    micStream,
-    toggleScreen,
-    endCall,
-    pc,
     setPC,
-    createPeerConnection,
+    pcRef,
+    rtcClientRef,
+    pc,
     setCallState,
     setIncomingCall,
-    volume,
-    setVolume,
-    speaking,
     callState,
+  screenEnabled,
+  micEnabled,
+  camEnabled,  
+          toggleMic,
+          toggleCam,
+          toggleScreen,
+          endCall,
+      camStream,
+      screenStream,
+      micStream,
+          setVideoConstraints,
+          setAudioConstraints,
   } = useCallStore();
 
-  const answerCall = async () => {
-    console.log("Answer button clicked", pc);
-    if (!incomingCall || !socket || !currentUser) {
-      return;
-    }
-
-    const myId = String(currentUser._id);
-
-    // 1️⃣ Crear peer connection si aún no existe
-    let connection = pc;
-
-  
-  
-  clientRef.current = new WebRTCClient({
-    socket,
-    myId: currentUser._id!,
-    remoteId: incomingCall.from,
-    onRemoteStream: (stream,kind,label) => {
-      
-      if (kind === "video") {
-        if (label.toLowerCase().includes("screen")) {
-          if (remoteScreenRef.current)
-            remoteScreenRef.current.srcObject = stream;
-        } else {
-          if (remoteCamRef.current) remoteCamRef.current.srcObject = stream;
-        }
-      }
-
-      if (kind === "audio") {
-        if (remoteAudioRef.current) remoteAudioRef.current.srcObject = stream;
+    const [elapsed, setElapsed] = useState(0);
+          const [showVideoSettings, setShowVideoSettings] = useState(false);
+          const [showAudioSettings, setShowAudioSettings] = useState(false);
         
-        // detector de voz remoto
-        const audioTrack = stream.getAudioTracks()[0];
-        if (audioTrack) {
-          const audioContext = new AudioContext();
-          const source = audioContext.createMediaStreamSource(
-            new MediaStream([audioTrack])
-          );
-          const analyser = audioContext.createAnalyser();
-          analyser.fftSize = 512;
-          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          const ringRef = useRef(null);
+        const socket = useSocket()
+          const user = useUserStore()
 
-          const detectVoice = () => {
-            analyser.getByteFrequencyData(dataArray);
-            const sum = dataArray.reduce((a, b) => a + b, 0);
-            const avg = sum / dataArray.length;
-            const isSpeaking = avg > 10; /* 
-          setRemoteSpeaking(isSpeaking);
-          requestAnimationFrame(detectVoice); */
-            console.log("is speaking");
-          };
+      useEffect(() => {
+          
 
-          detectVoice();
-        }
-      }
-    
-    
-    },
-    onLocalStream: (stream,info) => {
-
-       if (info.isCamera && localCamRef.current) {
-    localCamRef.current.srcObject = stream;
-  }
-
-  if (info.isScreen && localScreenRef.current) {
-    localScreenRef.current.srcObject = stream;
-  }
-
-  if (info.hasAudio && localAudioRef.current) {
-    localAudioRef.current.srcObject = stream;
-  }
-    },
-  });
-
-  
-     await clientRef.current.setRemoteDescription(incomingCall.offer)
-    console.log("Remote description set");
-
-  
-  setPC(clientRef.current.createPeerConnection())
-
-
-
-
-  };
+       /*  if (callState === "ringing") {
+      ringRef.current = new Audio("/sounds/ring.mp3");
+      ringRef.current.loop = true;
+      ringRef.current.play().catch(() => {});
+    }
+            if (ringRef.current) {
+              ringRef.current.pause();
+              ringRef.current = null;
+            } */
+          
+         if(screenStream && localScreenRef.current) localScreenRef.current.srcObject=screenStream
+    if(camStream && localCamRef.current) localCamRef.current.srcObject= camStream
+    if(micStream && localAudioRef.current) localAudioRef.current.srcObject=micStream
+      
+  },[screenEnabled,camEnabled,micEnabled])
 
   if (!currentUser) return null;
+
+  /**
+   * ==================================================
+   *             ANSWER CALL (FIXED)
+   * ==================================================
+   */
+  const answerCall = async () => {
+    if (!incomingCall || !socket || !currentUser) return;
+
+   
+    
+  if(!pcRef.current || !rtcClientRef.current) return 
+
+    // ⚡4) Crear la answer y enviarla
+    console.log(pcRef.current,rtcClientRef.current)
+    await rtcClientRef.current._handleOffer(incomingCall.offer);
+
+    // ⚡5) Cambiar estado
+    setCallState("inCall");
+    setIncomingCall(null);
+  };
+
   return (
     <>
-      {incomingCall && callState == "ringing" && (
-        <div>
+    {callState === "ringing" && incomingCall && (
+        <div className="flex flex-col items-center gap-4">
           <h2 className="text-xl font-semibold mb-2">
-            {targetUser?.username} te está llamando
+            Llamada recivida de  {targetUser?.username}
           </h2>
+
+          <div className="animate-pulse text-5xl">📞</div>
+
+          {/* Local screen preview */}
+          {screenEnabled && (
+            <video
+              ref={localScreenRef}
+              autoPlay
+              muted
+              playsInline
+              className="rounded-lg w-full bg-black/40"
+            />
+          )}
+
+          {/* Local cam preview */}
+          {camEnabled && (
+            <video
+              ref={localCamRef}
+              autoPlay
+              muted
+              playsInline
+              className="rounded-lg w-full bg-black/40"
+            />
+          )}
+
+          {/* AUDIO (local microphone monitor) */}
+          {micEnabled && (
+            <audio ref={localAudioRef} autoPlay muted />
+          )}
+
+          {/* ================= CONTROLS ================= */}
+          <div className="mt-4 flex gap-3">
+
+            {/* MIC */}
+            <button
+              onClick={async()=>{
+                console.log("asdkahsdjkasd123")
+                await toggleMic()}}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg"
+            >
+              {micEnabled ? "Desactivar Mic" : "Activar Mic"}
+            </button>
+
+            {/* CAM */}
+            <button
+              onClick={async ()=>{
+                  console.log("aslkdhasjkdjasaaaaaaaaaaaaa")
+                await toggleCam()}}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg"
+            >
+              {camEnabled ? "Apagar Cam" : "Encender Cam"}
+            </button>
+
+            {/* SCREEN */}
+            <button
+              onClick={toggleScreen}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg"
+            >
+              {screenEnabled ? "Detener Pantalla" : "Compartir Pantalla"}
+            </button>
+          </div>
+
+          {/* SETTINGS BUTTONS */}
+          <div className="mt-4 flex gap-3">
+
+            <button
+              onClick={() => setShowVideoSettings(true)}
+              className="px-3 py-2 bg-gray-700 text-white rounded-md"
+            >
+              Configurar Video
+            </button>
+
+            <button
+              onClick={() => setShowAudioSettings(true)}
+              className="px-3 py-2 bg-gray-700 text-white rounded-md"
+            >
+              Configurar Audio
+            </button>
+          </div>
+
           <button
-            onClick={async () => await answerCall()}
+            onClick={()=>endCall(socket.socket.current,String(currentUser._id))}
+            className="mt-6 px-4 py-2 bg-red-600 text-white rounded-lg"
+          >
+            Cancelar Llamada ❌
+          </button>
+          <button
+            onClick={answerCall}
             className="px-4 py-2 bg-green-500 text-white rounded-xl w-full mt-4"
           >
             Contestar
           </button>
-        </div>
+      </div>
       )}
+     
     </>
   );
 }

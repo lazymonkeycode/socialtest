@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect,useState } from "react";
 import { useCallStore } from "@/app/store/callStore";
 import { useSocket } from "@/app/context/SocketContext";
 export default function InCall({ closeModal }: { closeModal: () => void }) {
@@ -10,6 +10,7 @@ export default function InCall({ closeModal }: { closeModal: () => void }) {
     localScreenRef,
     localAudioRef,
     remoteScreenRef,
+    remoteAudioRef,
     setIsCallModalOpen,
     isCallModalOpen,
     incomingCall,
@@ -26,128 +27,143 @@ export default function InCall({ closeModal }: { closeModal: () => void }) {
     endCall,
     volume,
     setVolume,
+    pc,
     speaking,
     callState,
   } = useCallStore();
 
+
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(()=>{
+
+    console.log(remoteAudioRef,remoteCamRef,remoteScreenRef,"sssssssssssssssss")
+
+     if (callState === "inCall") {
+      const interval = setInterval(() => setElapsed((s) => s + 1), 1000);
+      return () => clearInterval(interval);
+    } else {
+      setElapsed(0);
+    }
+  },[])
+
+
+
+    function formatTime(sec:any) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  }
+
+
   return (
     <>
-      {callState == "inCall" && (
-        <div>
-          <h2 className="text-xl font-semibold mb-4">
-            En llamada con {targetUser?.username}
-          </h2>
 
-          {/* --- Sección de videos --- */}
-          <div className="flex flex-col gap-4">
-            {/* Cámara local */}
-            {/*  <video
-                    ref={localCamRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full rounded-xl bg-black/40"
-                  /> */}
+    {callState === "inCall" && (
+        <div className="flex flex-col items-center gap-4">
 
-            {/* Cámara remota */}
-            <video
-              ref={remoteCamRef}
-              autoPlay
-              playsInline
-              className="w-full rounded-xl bg-black/40"
-            />
+          <h1 className="text-xl font-bold">Llamada en curso</h1>
+          <p className="text-lg">{formatTime(elapsed)}</p>
 
-            {/* Pantalla local */}
-            {screenEnabled && (
-              <video
-                ref={localScreenRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full rounded-xl bg-black/40"
-              />
-            )}
+        <video
+            ref={remoteScreenRef}
+            autoPlay
+            playsInline
+            className="rounded-lg w-full bg-black/60"
+          />
+         
+          <video
+            ref={remoteCamRef}
+            autoPlay
+            playsInline
+            className="rounded-lg w-full bg-black/60"
+          />
 
-            {/* Pantalla remota */}
-            <video
-              ref={remoteScreenRef}
-              autoPlay
-              playsInline
-              className="w-full rounded-xl bg-black/40"
-            />
-          </div>
+          <audio ref={remoteAudioRef} autoPlay muted />
 
-          {/* --- Indicador de voz --- */}
-          <div className="mt-3 w-full flex flex-col items-center">
-            <div className="text-sm">Tu voz</div>
-            <div className="w-40 h-2 bg-white/20 rounded-full overflow-hidden mt-1">
-              <div
-                style={{ width: speaking ? "100%" : "15%" }}
-                className={`h-full transition-all duration-150 ${
-                  speaking ? "bg-green-400" : "bg-white/40"
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* --- Controles --- */}
-          <div className="flex flex-col gap-3 mt-4">
-            {/* Mute mic */}
+          <div className="flex gap-3 mt-4">
             <button
               onClick={toggleMic}
-              className="px-4 py-2 rounded-xl bg-white/20"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg"
             >
-              {micEnabled ? "🔊 Mutear mic" : "🔇 Activar mic"}
+              {micEnabled ? "Mute" : "Unmute"}
             </button>
 
-            {/* Toggle cam */}
             <button
               onClick={toggleCam}
-              className="px-4 py-2 rounded-xl bg-white/20"
+              className="px-4 py-2 bg-green-600 text-white rounded-lg"
             >
-              {camEnabled ? "📷 Apagar cámara" : "📸 Encender cámara"}
+              {camEnabled ? "Apagar Cam" : "Encender Cam"}
             </button>
 
-            {/* Toggle screen */}
             <button
               onClick={toggleScreen}
-              className="px-4 py-2 rounded-xl bg-white/20"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg"
             >
-              {screenEnabled ? "🖥️ Ocultar pantalla" : "🖥️ Compartir pantalla"}
+              {screenEnabled ? "Detener Pantalla" : "Compartir Pantalla"}
             </button>
 
-            {/* Volumen */}
-            <div className="mt-2">
-              <div className="text-sm mb-1">Volumen</div>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-full"
-              />
-            </div>
-
-            {/* End call */}
             <button
-              onClick={() => endCall(socket, String(targetUser?._id))}
-              className="px-4 py-2 bg-red-500 text-white rounded-xl w-full mt-4"
+              onClick={endCall}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg"
             >
               Finalizar Llamada
-            </button>
-
-            {/* Solo cerrar modal sin cortar */}
-            <button
-              onClick={closeModal}
-              className="px-4 py-2 bg-white/20 rounded-xl w-full"
-            >
-              Ocultar ventana
             </button>
           </div>
         </div>
       )}
+      
     </>
   );
 }
+
+
+
+/**!SECTION
+ * 
+ *   {callState === "in-call" && (
+        <div className="flex flex-col items-center gap-4">
+
+          <h1 className="text-xl font-bold">Llamada en curso</h1>
+          <p className="text-lg">{formatTime(elapsed)}</p>
+
+         
+          <video
+            ref={remoteCamRef}
+            autoPlay
+            playsInline
+            className="rounded-lg w-full bg-black/60"
+          />
+
+          <div className="flex gap-3 mt-4">
+            <button
+              onClick={toggleMic}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg"
+            >
+              {micEnabled ? "Mute" : "Unmute"}
+            </button>
+
+            <button
+              onClick={toggleCam}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg"
+            >
+              {camEnabled ? "Apagar Cam" : "Encender Cam"}
+            </button>
+
+            <button
+              onClick={toggleScreen}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg"
+            >
+              {screenEnabled ? "Detener Pantalla" : "Compartir Pantalla"}
+            </button>
+
+            <button
+              onClick={endCall}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg"
+            >
+              Finalizar Llamada
+            </button>
+          </div>
+        </div>
+      )}
+
+ */

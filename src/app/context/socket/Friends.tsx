@@ -71,6 +71,13 @@ socket.current.on("friend-connected", (data) => {
       addFriend(data)
     });
 
+    socket.current.on("friend-disconnected", (data) => {
+      editFriend(data._id,{
+        ...data,
+        isConnected:false
+      })
+    });
+
     socket.current.on("friend-unfriended", (data) => {
       removeFriend(data.friendId)
     });
